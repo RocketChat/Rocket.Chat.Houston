@@ -829,7 +829,7 @@ export function nextStep(input: NextStepInput): NextStep {
       why:
         'About twenty minutes, and it bills from the first minute whether or not anything runs ' +
         'in it. Give it the DNS zone your workspace names will live under.',
-      command: 'houston cluster create support --region us-east-1 --zone <your zone>',
+      command: 'houston cluster create team-eks --region us-east-1 --zone <your zone>',
     };
   }
   const dnsPending = usable.find(
@@ -901,7 +901,7 @@ export function nextStep(input: NextStepInput): NextStep {
             ? '.'
             : '. Without a DNS zone it is reachable only by a port-forward; ' +
               `\`houston cluster prepare ${ready.name} --zone <zone>\` sets one.`),
-      command: `houston up --version <version> --name <ticket> --context ${ready.name}`,
+      command: `houston up --version <version> --name <name> --context ${ready.name}`,
     };
   }
   const down = usable[0] as Ledger;

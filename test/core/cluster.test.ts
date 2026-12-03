@@ -434,7 +434,7 @@ describe('the next step', () => {
       {},
       5,
       /run a workspace on support/iu,
-      /houston up --version <version> --name <ticket> --context support/u,
+      /houston up --version <version> --name <name> --context support/u,
     ],
     [
       'ready with a zone that answers',

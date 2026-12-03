@@ -397,7 +397,7 @@ export function buildCli(options: BuildCliOptions): Command {
   const root = new Command('houston');
   commandSpecs.set(root, 'root');
   root
-    .description('Launch throwaway, version-matched Rocket.Chat workspaces to reproduce an issue.')
+    .description('Launch throwaway, version-matched Rocket.Chat workspaces.')
     .helpOption('--help', 'Show this message and exit.')
     .enablePositionalOptions()
     .version(

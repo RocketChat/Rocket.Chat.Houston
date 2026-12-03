@@ -75,7 +75,7 @@ export const COMMAND_SPECS = [
         repeatable: false,
         defaultValue: '',
         description:
-          'which Kubernetes cluster — its own name (`support`) or the full context name. ADOPTS it; never creates one. Remembered after the first use (`houston config set kubernetes.context`)',
+          'which Kubernetes cluster — its own name (`team-eks`) or the full context name. ADOPTS it; never creates one. Remembered after the first use (`houston config set kubernetes.context`)',
         hidden: false,
         negatablePair: false,
       },
@@ -100,7 +100,7 @@ export const COMMAND_SPECS = [
         repeatable: false,
         defaultValue: '',
         description:
-          'workspace name (default: rc<version>[-<preset>]), prefixed with your houston account when you have one. On a shared server give it a ticket name',
+          'workspace name (default: rc<version>[-<preset>]), prefixed with your houston account when you have one. On a shared server give it a name others will recognise',
         hidden: false,
         negatablePair: false,
       },
@@ -349,7 +349,7 @@ export const COMMAND_SPECS = [
         repeatable: false,
         defaultValue: '',
         description:
-          "serve HTTPS at this full hostname (ticket-1234.rc.example.com) with a Let's Encrypt certificate. It must already resolve to the machine running houston, and 443 must be reachable; a wildcard DNS record (*.rc.example.com) covers every name under it, with nothing to add per workspace",
+          "serve HTTPS at this full hostname (<name>.rc.example.com) with a Let's Encrypt certificate. It must already resolve to the machine running houston, and 443 must be reachable; a wildcard DNS record (*.rc.example.com) covers every name under it, with nothing to add per workspace",
         hidden: false,
         negatablePair: false,
       },
@@ -742,7 +742,7 @@ export const COMMAND_SPECS = [
     id: 'users',
     path: 'users',
     description:
-      'Manage who can sign in to the web GUI.\n\n`houston serve` signs people in with named accounts, so every job records who\nran it ("who tore down TICKET-1234?"). The first account comes from the\none-time /setup link `serve` prints on its first run; add the rest here.\n\n\b\n`add` and `passwd` GENERATE the password and show it once:\n    houston users add bob\n    houston users add bob readonly          # with a role; member by default\n    houston users add bob --ask-password    # type one instead\n\nThe GUI has always minted them, and for two reasons that apply just as much at\na terminal. An admin who types a colleague\'s password also knows it, which\nmakes every audit line signed with that name deniable. And a generated one is\n~96 bits, where a typed one clears a twelve-character minimum and is otherwise\nwhatever somebody thought of — which is the only thing standing between an\naccount and a distributed guessing attack, because the sign-in throttle bounds\none address and nothing bounds a thousand.\n\nEither way the password is never an ARGUMENT: `ps` shows command lines to every\nuser on the machine.\n\nWith Okta sign-in on (`houston config set sso.issuer ...`), an Okta person signs\nin as the account their Okta username names (`first.last` is `first-last`), and\none is created when `sso.provision` allows it. A different name is never linked.\nAn admin account links only once an admin approves it, and a link can be turned\noff, keeping the account and its password:\n    houston users link-sso alice\n    houston users unlink-sso alice',
+      'Manage who can sign in to the web GUI.\n\n`houston serve` signs people in with named accounts, so every job records who\nran it ("who tore down that workspace?"). The first account comes from the\none-time /setup link `serve` prints on its first run; add the rest here.\n\n\b\n`add` and `passwd` GENERATE the password and show it once:\n    houston users add bob\n    houston users add bob readonly          # with a role; member by default\n    houston users add bob --ask-password    # type one instead\n\nThe GUI has always minted them, and for two reasons that apply just as much at\na terminal. An admin who types a colleague\'s password also knows it, which\nmakes every audit line signed with that name deniable. And a generated one is\n~96 bits, where a typed one clears a twelve-character minimum and is otherwise\nwhatever somebody thought of — which is the only thing standing between an\naccount and a distributed guessing attack, because the sign-in throttle bounds\none address and nothing bounds a thousand.\n\nEither way the password is never an ARGUMENT: `ps` shows command lines to every\nuser on the machine.\n\nWith Okta sign-in on (`houston config set sso.issuer ...`), an Okta person signs\nin as the account their Okta username names (`first.last` is `first-last`), and\none is created when `sso.provision` allows it. A different name is never linked.\nAn admin account links only once an admin approves it, and a link can be turned\noff, keeping the account and its password:\n    houston users link-sso alice\n    houston users unlink-sso alice',
     arguments: [
       {
         name: 'action',
@@ -1088,7 +1088,7 @@ export const COMMAND_SPECS = [
         required: false,
         repeatable: false,
         defaultValue: false,
-        description: 'auth with a bypass-2FA Personal Access Token (like a customer script)',
+        description: 'auth with a bypass-2FA Personal Access Token (as a script would)',
         hidden: false,
         negatablePair: false,
       },
@@ -1296,14 +1296,14 @@ export const COMMAND_SPECS = [
     id: 'config-import',
     path: 'config-import',
     description:
-      "Apply a customer's exported settings (from a support dump) to a workspace.\n\nImports only settings the customer CHANGED from default, skipping secrets the\ndump redacts and identity/environment settings (license, Site_Url, assets)\nthat would break or pollute a local workspace.",
+      'Apply settings exported from another Rocket.Chat server to a workspace.\n\nImports only settings that server CHANGED from default, skipping secrets the\nexport redacts and identity/environment settings (license, Site_Url, assets)\nthat would break or pollute a local workspace.',
     arguments: [
       {
         name: 'settings_file',
         value: 'string',
         required: true,
         defaultValue: null,
-        description: 'path to a support-dump *-settings.json',
+        description: 'path to an exported *-settings.json',
       },
     ],
     options: [
@@ -1799,7 +1799,7 @@ export const COMMAND_SPECS = [
         repeatable: false,
         defaultValue: '',
         description:
-          'cap services to customer-sized hardware for the test, e.g. "rc=2cpu/2g,mongo=1cpu/1g" (live docker update; restored after)',
+          'cap services to the hardware you want to test on, e.g. "rc=2cpu/2g,mongo=1cpu/1g" (live docker update; restored after)',
         hidden: false,
         negatablePair: false,
       },
@@ -1984,7 +1984,8 @@ export const COMMAND_SPECS = [
         required: false,
         repeatable: false,
         defaultValue: '',
-        description: 'find capacity on customer-sized hardware, e.g. "rc=2cpu/2g" (restored after)',
+        description:
+          'find capacity on the hardware you want to test on, e.g. "rc=2cpu/2g" (restored after)',
         hidden: false,
         negatablePair: false,
       },
@@ -2121,7 +2122,7 @@ export const COMMAND_SPECS = [
     id: 'audit',
     path: 'audit',
     description:
-      'Read the activity trail: who did what, and whether it was allowed.\n\nThe log has been written since accounts landed and there was no way to read\nit -- "who tore down TICKET-1234?" meant ssh and `cat`. Six tab-separated\ncolumns: time, who, action, target, origin, outcome.\n\n`origin` says how the identity was established, which is what makes a line\nevidence or not:\n\n  session   a signed-in GUI request; the server checked a credential\n  local     the CLI, where the OS login matched a known account\n  asserted  the CLI with HOUSTON_USER set -- honoured as given, so a CLAIM\n  system    houston acting on its own behalf',
+      'Read the activity trail: who did what, and whether it was allowed.\n\nThe log has been written since accounts landed and there was no way to read\nit -- "who tore down that workspace?" meant ssh and `cat`. Six tab-separated\ncolumns: time, who, action, target, origin, outcome.\n\n`origin` says how the identity was established, which is what makes a line\nevidence or not:\n\n  session   a signed-in GUI request; the server checked a credential\n  local     the CLI, where the OS login matched a known account\n  asserted  the CLI with HOUSTON_USER set -- honoured as given, so a CLAIM\n  system    houston acting on its own behalf',
     arguments: [],
     options: [
       {
@@ -2213,7 +2214,7 @@ export const COMMAND_SPECS = [
     id: 'chown',
     path: 'chown',
     description:
-      'Hand a workspace over to somebody else.\n\nIts owner or an admin may run it, and --to must be a houston account\n(`houston users list` lists them).\n\nTicket handover is the workflow the shared box is built around, and the record\nonly ever knew who typed `up` -- so "belongs to alice" kept warning the wrong\nperson, which is how people learn to click through warnings. Who CREATED it\nstays in the record; who owns it now is what moves.',
+      'Hand a workspace over to somebody else.\n\nIts owner or an admin may run it, and --to must be a houston account\n(`houston users list` lists them).\n\nHanding a workspace over is the workflow a shared box is built around, and\nthe record only ever knew who typed `up` -- so "belongs to alice" kept warning\nthe wrong person, which is how people learn to click through warnings. Who\nCREATED it stays in the record; who owns it now is what moves.',
     arguments: [],
     options: [
       {
@@ -2346,7 +2347,7 @@ export const COMMAND_SPECS = [
     id: 'cluster',
     path: 'cluster',
     description:
-      "Inspect and manage the Kubernetes clusters that hold workspaces.\n\nNEW TO EKS? Build a cluster houston manages, or find one it already built:\n  houston cluster create <name> --zone <dns-zone>   # about 20 minutes; bills by the hour\n  houston cluster list --force                      # every EKS cluster, not only houston's\n  houston cluster connect <full-eks-arn>\n  houston up --version <version> --name <ticket> --context <full-eks-arn>\n\n`create` ends with the one DNS record (a CNAME) to add so workspaces get public names;\n`houston cluster overview` repeats it until it answers. `connect` checks the AWS account\nand adds the cluster to this server's kubeconfig. It does not create a cluster. `up` creates a workspace, never a cloud cluster.\nThe GUI uses the Houston server's AWS identity; a CLI command uses the identity\nfrom its own shell. See `houston cluster guide` for SSO, roles, keys and access.\n\n`status` also works for local and other Kubernetes contexts. `create` builds a new\nEKS cluster and starts an AWS bill; `delete` stops one only after checking ownership.\nAn unreadable cost or resource is shown as `?`, never as zero.",
+      "Inspect and manage the Kubernetes clusters that hold workspaces.\n\nNEW TO EKS? Build a cluster houston manages, or find one it already built:\n  houston cluster create <name> --zone <dns-zone>   # about 20 minutes; bills by the hour\n  houston cluster list --force                      # every EKS cluster, not only houston's\n  houston cluster connect <full-eks-arn>\n  houston up --version <version> --name <name> --context <full-eks-arn>\n\n`create` ends with the one DNS record (a CNAME) to add so workspaces get public names;\n`houston cluster overview` repeats it until it answers. `connect` checks the AWS account\nand adds the cluster to this server's kubeconfig. It does not create a cluster. `up` creates a workspace, never a cloud cluster.\nThe GUI uses the Houston server's AWS identity; a CLI command uses the identity\nfrom its own shell. See `houston cluster guide` for SSO, roles, keys and access.\n\n`status` also works for local and other Kubernetes contexts. `create` builds a new\nEKS cluster and starts an AWS bill; `delete` stops one only after checking ownership.\nAn unreadable cost or resource is shown as `?`, never as zero.",
     arguments: [
       {
         name: 'action',
@@ -2374,7 +2375,7 @@ export const COMMAND_SPECS = [
         repeatable: false,
         defaultValue: '',
         description:
-          'which cluster — its own name (`support`) or the full context name (status). Defaults to `kubernetes.context`, then to the one `up` would use',
+          'which cluster — its own name (`team-eks`) or the full context name (status). Defaults to `kubernetes.context`, then to the one `up` would use',
         hidden: false,
         negatablePair: false,
       },
@@ -2550,7 +2551,7 @@ export const COMMAND_SPECS = [
         repeatable: false,
         defaultValue: '',
         description:
-          "serve the GUI over HTTPS on this full hostname, via houston's shared front door. It and every workspace's <ticket>.<hostname> must resolve to the machine running houston: a DNS record for it, and one wildcard record (*.<hostname>) for every workspace",
+          "serve the GUI over HTTPS on this full hostname, via houston's shared front door. It and every workspace's <name>.<hostname> must resolve to the machine running houston: a DNS record for it, and one wildcard record (*.<hostname>) for every workspace",
         hidden: false,
         negatablePair: false,
       },

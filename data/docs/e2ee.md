@@ -1,14 +1,14 @@
 # Encrypted conversations (E2EE)
 
 The `e2ee` preset turns on Rocket.Chat's end-to-end encryption and creates three
-test users. Everything else happens in Rocket.Chat, as it does for a customer: each
+test users. Everything else happens in Rocket.Chat, as it does on any server: each
 user's keys are made in their own browser the first time they sign in, and Rocket.Chat
 shows their E2EE password once. Houston never holds a key or an E2EE password.
 
 ```bash
-houston up --version 8.8.0 --name ticket-1234 --preset e2ee --wait
-houston up --version 8.8.0 --name ticket-1234 --preset e2ee --set policy=enforced --wait
-houston down --name ticket-1234 --volumes
+houston up --version 8.8.0 --name <name> --preset e2ee --wait
+houston up --version 8.8.0 --name <name> --preset e2ee --set policy=enforced --wait
+houston down --name <name> --volumes
 ```
 
 ## Options

@@ -200,7 +200,7 @@ delivers mail nor receives it.
 **Add sample data** and the creation dialog show the same profile counts from the server:
 small (5 users/12 rooms), standard (20/25) and large (100/60). Every profile includes
 threads, other participants’ reactions, files, user profiles, group DMs and custom emoji.
-Choose **Room states** or **Permissions** for the additional support scenarios.
+Choose **Room states** or **Permissions** for the additional scenarios.
 Enable **Historical dates** to spread the batch over the preceding number of days
 (default 180); leave it off for current dates. Each reopened dialog resets these choices.
 The large-volume mode disables scenario/history controls. Results distinguish a complete
@@ -239,7 +239,7 @@ houston config set gui.create_policy admin      # only admins may set an image, 
 houston config set gui.destroy_policy anyone    # members may change and delete anyone's workspace
 houston config set bind_host 0.0.0.0            # one decision for every new workspace
 houston audit                                   # who did what
-houston chown --name <workspace> --to bob       # hand a workspace to someone else
+houston chown --name <name> --to bob            # hand a workspace to someone else
 ```
 
 Under `gui.create_policy admin`, a member creates on Docker or the server's default

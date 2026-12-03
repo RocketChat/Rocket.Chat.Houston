@@ -13,7 +13,7 @@
  *
  * Two clocks, both wall-clock because they outlive the process:
  *
- *     idle       12h   a support engineer should not sign in mid-investigation
+ *     idle       12h   nobody should have to sign in again mid-task
  *     absolute    7d   a forgotten tab should not be a standing credential
  *
  * `last_seen` is written back at most once a minute per session (`FLUSH_EVERY`): the

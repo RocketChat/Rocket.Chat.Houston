@@ -130,7 +130,7 @@ function presignedNotes(
       '  That entry works only for a browser on the machine running houston. From',
       '  another computer, re-create with:  --bind 0.0.0.0 --set s3_host=<this host>',
       "Remove the line to reproduce the classic 'presigned URL unreachable'",
-      'ticket symptom (uploads work, previews/downloads break).',
+      'symptom (uploads work, previews/downloads break).',
     );
   } else if (presigned) {
     notes.push(
@@ -138,12 +138,12 @@ function presignedNotes(
         `http://${s3Host}:${String(s3Port)}, so no hosts entry is needed — but that`,
       '  address must be reachable from the browser (`--bind 0.0.0.0`).',
       "Point s3_host somewhere unreachable to reproduce the classic 'presigned",
-      "  URL unreachable' ticket symptom (uploads work, previews break).",
+      "  URL unreachable' symptom (uploads work, previews break).",
     );
   } else {
     notes.push(
       'Downloads are proxied through RC (no hosts entry needed). For real',
-      'presigned-URL behaviour: --set presigned=true (reproduces that ticket class).',
+      'presigned-URL behaviour: --set presigned=true (reproduces that class of problem).',
     );
   }
   return notes;

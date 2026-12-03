@@ -2,7 +2,7 @@
 
 An EKS cluster is a Kubernetes cluster in your AWS account. **It bills by the hour from
 the moment it exists until it is deleted**, whether or not anything runs on it. Build one
-per team, run a workspace per ticket, and delete it when you are done.
+per team, run a workspace on it for each piece of work, and delete it when you are done.
 
 `houston cluster guide` prints this page. `houston cluster overview` shows every cluster,
 what it costs and what to do next. `houston up` never creates a cluster; only
@@ -61,7 +61,7 @@ houston config set acme.email you@example.com
 **2. Create the cluster.** 15 to 25 minutes, **billing from now**:
 
 ```bash
-houston cluster create support --region us-east-1 --zone rc.example.com
+houston cluster create team-eks --region us-east-1 --zone rc.example.com
 ```
 
 | Option | Default | What it does |
@@ -72,7 +72,7 @@ houston cluster create support --region us-east-1 --zone rc.example.com
 | `--region` | the AWS CLI's | where to build |
 
 It ends with `point your name at: <address>.elb.amazonaws.com`. **Copy that address.**
-Missed it? `houston cluster prepare support` prints it again.
+Missed it? `houston cluster prepare team-eks` prints it again.
 
 **3. Point DNS at it** (once per cluster). Add one record at your DNS provider:
 
@@ -90,38 +90,38 @@ In the GUI, Home, the cluster's card and its page offer **Set up DNS** until it 
 
 ```bash
 houston cluster overview
-houston cluster status support
+houston cluster status team-eks
 ```
 
 ---
 
-## A workspace per ticket
+## A workspace on the cluster
 
 ```bash
-houston up --version 8.5.1 --name TICKET-1234 --context support --wait
-houston info --name TICKET-1234           # URL and admin login
+houston up --version 8.5.1 --name <name> --context team-eks --wait
+houston info --name <name>                # URL and admin login
 ```
 
-* Its public name is `ticket-1234.rc.example.com`, from the zone. `--domain <name>`
+* Its public name is `<name>.rc.example.com`, from the zone. `--domain <hostname>`
   picks another.
 * A public workspace gets a generated admin password; `houston info` shows it.
-* Grafana: `houston monitor --name TICKET-1234`, then open
-  `https://ticket-1234.rc.example.com/grafana` (admin / admin).
+* Grafana: `houston monitor --name <name>`, then open
+  `https://<name>.rc.example.com/grafana` (admin / admin).
 
 The usual commands work on it:
 
 ```bash
-houston logs --name TICKET-1234 --tail 50
-houston seed --name TICKET-1234 --profile small
-houston api --name TICKET-1234 GET /api/info
-houston stats --name TICKET-1234
-houston backup --name TICKET-1234
+houston logs --name <name> --tail 50
+houston seed --name <name> --profile small
+houston api --name <name> GET /api/info
+houston stats --name <name>
+houston backup --name <name>
 ```
 
 **Remove it, always with `--volumes`:**
 
 ```bash
-houston down --name TICKET-1234 --volumes --yes
+houston down --name <name> --volumes --yes
 ```
 
 Without `--volumes` its 8 GB disk stays and keeps billing, and `cluster delete` will
@@ -132,9 +132,9 @@ refuse later.
 ## Stop the bill: delete the cluster
 
 ```bash
-houston cluster status support                     # 1. what it still holds, colleagues' too
-houston down --name TICKET-1234 --volumes --yes    # 2. remove every workspace
-houston cluster delete support                     # 3. 10 to 20 minutes
+houston cluster status team-eks                    # 1. what it still holds, colleagues' too
+houston down --name <name> --volumes --yes         # 2. remove every workspace
+houston cluster delete team-eks                    # 3. 10 to 20 minutes
 houston cluster list                               # 4. nothing left in any region
 ```
 
@@ -147,7 +147,7 @@ A colleague's workspace is removed by them (`houston down`), or by deleting its
 namespace:
 
 ```bash
-KUBECONFIG="${HOUSTON_HOME:-$HOME/.houston}/clusters/support/kubeconfig" kubectl delete namespace houston-<name>
+KUBECONFIG="${HOUSTON_HOME:-$HOME/.houston}/clusters/team-eks/kubeconfig" kubectl delete namespace houston-<name>
 ```
 
 ---
@@ -169,7 +169,7 @@ hour for its control plane (extended support since 29 July 2026), about $12 a da
 Each workspace adds an 8 GB disk, about $0.64 a month. Data transfer is extra.
 
 **These do not stop the bill:** removing workspaces, leaving the cluster idle, or the
-expiry date (`houston cluster keep support --days 7` moves it). **Only
+expiry date (`houston cluster keep team-eks --days 7` moves it). **Only
 `houston cluster delete` does.**
 
 ---
@@ -178,9 +178,9 @@ expiry date (`houston cluster keep support --days 7` moves it). **Only
 
 ```bash
 houston cluster list --force                                          # every EKS cluster in the account
-houston cluster connect arn:aws:eks:us-east-1:123456789012:cluster/support
-houston cluster status --context support
-houston up --version 8.5.1 --name TICKET-1234 --context support --wait
+houston cluster connect arn:aws:eks:us-east-1:123456789012:cluster/team-eks
+houston cluster status --context team-eks
+houston up --version 8.5.1 --name <name> --context team-eks --wait
 ```
 
 Connecting is free. Your AWS identity also needs an EKS access entry on that cluster:
@@ -195,14 +195,14 @@ section). houston deletes only clusters it built.
 houston cluster iam-policy engineer > engineer-policy.json      # an IAM admin attaches it:
 aws iam put-user-policy --user-name <their-iam-user> --policy-name houston \
     --policy-document file://engineer-policy.json
-houston cluster share support --user <their-iam-user>           # you, the cluster's creator
+houston cluster share team-eks --user <their-iam-user>          # you, the cluster's creator
 ```
 
 `share` prints the two lines they run:
 
 ```bash
-aws eks update-kubeconfig --name support --region us-east-1
-houston up --version 8.5.1 --name TICKET-5678 --context support --wait
+aws eks update-kubeconfig --name team-eks --region us-east-1
+houston up --version 8.5.1 --name <name> --context team-eks --wait
 ```
 
 They need `acme.email` set, not `cluster.approved_accounts`. `share` works only on a
@@ -216,21 +216,21 @@ cluster houston built.
 |---|---|
 | `cluster create` exits 6: "has not been told it may spend" | Run the `houston config set cluster.approved_accounts` line it prints. |
 | `cluster create` exits 3: not signed in, no region, or a tool missing | Fix what it names. Nothing was built. |
-| `cluster create` exits 8: the name already exists | Use it with `--context support`, or pick another name. |
-| `cluster create` exits 7 or was interrupted | It may be billing. Run the `houston cluster delete support --region us-east-1` it names. |
-| No `point your name at:` line, or volumes stay `Pending` | Run `houston cluster prepare support`. |
+| `cluster create` exits 8: the name already exists | Use it with `--context team-eks`, or pick another name. |
+| `cluster create` exits 7 or was interrupted | It may be billing. Run the `houston cluster delete team-eks --region us-east-1` it names. |
+| No `point your name at:` line, or volumes stay `Pending` | Run `houston cluster prepare team-eks`. |
 | The overview says DNS does not answer | The CNAME is missing, not visible yet, or proxied (step 3). |
 | The certificate is not ready after `up` | Usually DNS. Then run the `describe certificate` line below. |
 | `Unauthorized` from `kubectl` | AWS let you in, Kubernetes did not: you need an access entry (`cluster share`). |
 | `cluster delete` says "nothing to delete" | It is in another region: `houston cluster list`, then `--region`. |
 | `cluster delete` refuses: it holds workspaces | Remove them first (`houston down --volumes`), then delete again. |
 | A disk is left after the cluster is gone | The cluster was deleted with a workspace in it. The delete's `left behind` row has the command. |
-| The overview says a cluster reached its expiry date | A reminder only. `houston cluster keep support --days 7`, or delete it. |
-| A cluster was deleted outside houston | `houston cluster forget support` removes its kubeconfig entry. |
+| The overview says a cluster reached its expiry date | A reminder only. `houston cluster keep team-eks --days 7`, or delete it. |
+| A cluster was deleted outside houston | `houston cluster forget team-eks` removes its kubeconfig entry. |
 
 ```bash
-KUBECONFIG="${HOUSTON_HOME:-$HOME/.houston}/clusters/support/kubeconfig" \
-    kubectl -n houston-ticket-1234 describe certificate ticket-1234-tls
+KUBECONFIG="${HOUSTON_HOME:-$HOME/.houston}/clusters/team-eks/kubeconfig" \
+    kubectl -n houston-<name> describe certificate <name>-tls
 ```
 
 ---
@@ -245,7 +245,7 @@ never asks for keys; set up SSO, a role or `aws configure` on the server.
 existing subnets), an EKS 1.37 control plane, a managed node group of `t3.large`, the
 EBS driver, then a `gp3` storage class, Traefik (the load balancer), cert-manager and
 metrics-server. The cluster is tagged `houston.io/managed-by=houston`; that tag is what
-lets houston delete it. Files are kept in `~/.houston/clusters/support/`, including a
+lets houston delete it. Files are kept in `~/.houston/clusters/team-eks/`, including a
 `kubeconfig`. Your own `kubectl` context is left where it was.
 
 **IAM.** Keep `ec2:RunInstances` and `cloudformation:UpdateTerminationProtection` in the

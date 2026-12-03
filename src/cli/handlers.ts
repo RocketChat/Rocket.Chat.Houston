@@ -1690,7 +1690,7 @@ async function runCluster(
     const name = text(a.name);
     if (name === '')
       throw new ValidationError(
-        "`cluster create` needs the cluster's name, e.g. `houston cluster create support`.",
+        "`cluster create` needs the cluster's name, e.g. `houston cluster create team-eks`.",
       );
     const subnets: Record<string, string> = {};
     for (const item of strings(o.subnet)) {
@@ -1729,7 +1729,7 @@ async function runCluster(
     const name = text(a.name);
     if (name === '')
       throw new ValidationError(
-        "`cluster delete` needs the cluster's name, e.g. `houston cluster delete support`.",
+        "`cluster delete` needs the cluster's name, e.g. `houston cluster delete team-eks`.",
       );
     // Typed, else where the build note says it was built, else the AWS CLI's default -- and
     // ALWAYS named below. Without --region this looked in the default region, said "nothing
@@ -1817,7 +1817,7 @@ async function runCluster(
     const name = text(a.name);
     if (name === '')
       throw new ValidationError(
-        "`cluster keep` needs the cluster's name, e.g. `houston cluster keep support --days 7`.",
+        "`cluster keep` needs the cluster's name, e.g. `houston cluster keep team-eks --days 7`.",
       );
     const days = number(o.days) || 7;
     if (days < 1)
@@ -1830,7 +1830,7 @@ async function runCluster(
     if (name === '' || user === '')
       throw new ValidationError(
         "`cluster share` needs the cluster's name and --user <iam-user>, e.g. " +
-          '`houston cluster share support --user bob`.',
+          '`houston cluster share team-eks --user bob`.',
       );
     return await eks.shareCluster(name, { user, region: text(o.region) });
   }
@@ -3562,7 +3562,7 @@ export async function renderHuman(
           say(io, `next  houston cluster status --context ${display(result.context)}`);
           say(
             io,
-            `then  houston up --version <version> --name <ticket> --context ${display(result.context)}`,
+            `then  houston up --version <version> --name <name> --context ${display(result.context)}`,
           );
         } else
           say(
@@ -3591,7 +3591,7 @@ export async function renderHuman(
               `--context ${context}${isTruthy(result.zone) ? '' : ' --domain <hostname>'}`,
           );
         const short = (display(result.context) || context).split('/').pop() ?? context;
-        say(io, `next  houston up --version <version> --name <ticket> --context ${short}`);
+        say(io, `next  houston up --version <version> --name <name> --context ${short}`);
       } else if (action === 'forget') {
         io.writeOut(`forgot ${display(result.context)} — the cluster itself was not touched\n`);
         say(io, 'next  houston cluster overview');
@@ -3602,7 +3602,7 @@ export async function renderHuman(
           `${display(result.principal)} may run workspaces on ${quotedText(display(result.name))}` +
             (isTruthy(result.already) ? ' (the access entry was already there)' : ''),
         );
-        say(io, '  they run, once and then per ticket:');
+        say(io, '  they run, once and then per workspace:');
         for (const line of Array.isArray(result.lines) ? (result.lines as unknown[]) : [])
           say(io, `    ${display(line)}`);
         say(io, 'next  houston cluster overview');
@@ -3630,7 +3630,7 @@ export async function renderHuman(
         say(
           io,
           '  point a workspace at it: houston up --version 8.5.1 ' +
-            `--name TICKET-1234 --context ${name}` +
+            `--name <name> --context ${name}` +
             (isTruthy(prepared.zone) ? '' : ' --domain <hostname>'),
         );
         if (isTruthy(prepared.cname_target)) {
@@ -3639,9 +3639,9 @@ export async function renderHuman(
             io,
             `next  point *.${zone} at ${toText(prepared.cname_target)} (a CNAME, once, at your DNS provider), then:`,
           );
-          say(io, `      houston up --version <version> --name <ticket> --context ${name}`);
+          say(io, `      houston up --version <version> --name <name> --context ${name}`);
         } else {
-          say(io, `next  houston up --version <version> --name <ticket> --context ${name}`);
+          say(io, `next  houston up --version <version> --name <name> --context ${name}`);
         }
       } else if (action === 'delete') {
         if (result.said !== true)

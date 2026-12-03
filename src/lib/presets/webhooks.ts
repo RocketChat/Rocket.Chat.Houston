@@ -10,7 +10,7 @@
  * Every link ends in `/s/<uuid>` (the root page would open a new, empty session) and
  * Rocket.Chat posts to the same place on both runtimes. Sub-paths say who posted:
  * `/outgoing` (the sample integration), `/omnichannel` (the Omnichannel webhook),
- * `/captured/<name>` (a customer's integration repointed by capture=all). The receiver
+ * `/captured/<name>` (a restored integration repointed by capture=all). The receiver
  * keeps sessions and requests on disk, in a volume, so a stop, start, restart or rebuild
  * keeps them; while the receiver's API cannot be reached, post-ready wires nothing and
  * says so, because the auto-created session would bring the retries back.
@@ -26,7 +26,7 @@
  *
  * Parameters (via `--set`):
  *   capture   off|all (default off); all repoints every existing outgoing integration at the
- *             inbox, so a restored customer backup posts to nothing real.
+ *             inbox, so a backup restored from a real server posts to nothing real.
  */
 import * as config from '../config';
 
@@ -81,7 +81,7 @@ export function build(params: Params, ports: config.PortMap): Preset {
     paramsHelp: {
       capture:
         'off|all (default off); all repoints EVERY existing outgoing integration at the ' +
-        'inbox and lists the originals, so a restored customer backup posts to nothing real',
+        'inbox and lists the originals, so a backup restored from a real server posts to nothing real',
     },
     // The origins: post-ready makes the session and composes the addresses from them.
     postReady: [
@@ -126,7 +126,7 @@ export function build(params: Params, ports: config.PortMap): Preset {
           `The inbox answers 200 with {"captured": true}. A failing or slow endpoint: 'New URL' in the inbox UI with a 500 or a delay (untick 'Destroy current session', or houston's inbox goes with it), then paste its URL into the integration or into Omnichannel → Webhooks with the host replaced by webhooks:${String(CONTAINER_PORT)} (the inbox UI says localhost; Rocket.Chat reaches it inside the workspace network).`,
           capture === 'all'
             ? 'capture=all: every existing outgoing integration was repointed at the inbox; houston info lists the original URLs.'
-            : 'A restored customer backup still posts to its real endpoints: --set capture=all repoints every outgoing integration at the inbox.',
+            : 'A backup restored from a real server still posts to its real endpoints: --set capture=all repoints every outgoing integration at the inbox.',
           `From Rocket.Chat 9.0.0 integration scripts run as written (strict mode): one saved earlier keeps working until it is edited and saved again (${DOCS}).`,
           'The inbox keeps the last 128 requests, on disk: a stop, start, restart, upgrade or rebuild keeps them; down --volumes removes them. An inbox idle for 31 days loses its session, and houston ready makes a new one.',
         ],
@@ -144,7 +144,7 @@ export function build(params: Params, ports: config.PortMap): Preset {
         : 'A restored dump still posts to its real endpoints: --set capture=all repoints every outgoing integration at the inbox.',
       `The inbox answers 200 with {"captured": true}, which Rocket.Chat reads as success and posts nothing back. A failing or slow endpoint: 'New URL' in the inbox UI with a 500 or a delay (untick 'Destroy current session', or houston's inbox goes with it), then paste its URL into the integration (Admin → Workspace → Integrations) or Omnichannel → Webhooks with the host replaced by webhooks:${String(CONTAINER_PORT)} (the inbox UI says localhost; Rocket.Chat reaches it inside the workspace network).`,
       'Last 128 requests, on disk: a stop, start, restart, upgrade or rebuild keeps them; down --volumes removes them. An inbox idle for 31 days loses its session, and houston ready makes a new one.',
-      `From Rocket.Chat 9.0.0 integration scripts run as written (strict mode): one saved earlier keeps working until it is edited and saved again (${DOCS}). Paste the customer's script into ${config.WEBHOOKS_OUTGOING} to test it.`,
+      `From Rocket.Chat 9.0.0 integration scripts run as written (strict mode): one saved earlier keeps working until it is edited and saved again (${DOCS}). Paste a script into ${config.WEBHOOKS_OUTGOING} to test it.`,
     ],
   };
 }

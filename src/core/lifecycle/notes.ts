@@ -302,7 +302,7 @@ export function kubernetesHttpsGroup(
   const body = [
     `${meta.publicUrl} is served by the chart's own Ingress in ${ns}. TLS ` +
       `terminates IN THE CLUSTER, from the Secret ${tlsSecretFor(meta.name)} ` +
-      'that cert-manager issued -- so the failure modes a customer hits (a wrong ' +
+      'that cert-manager issued -- so the failure modes a real deployment hits (a wrong ' +
       'secretName, an expired Certificate, an annotation naming a missing issuer) ' +
       'are the real ones here.',
   ];
@@ -503,7 +503,7 @@ export function openTheWayIn(
 }
 
 /**
- * The three numbered steps a support engineer follows on this runtime.
+ * The three numbered steps a user follows on this runtime.
  *
  * Different enough from Compose's that one set of words would serve neither. THE ORDER
  * IS THE SEQUENCE somebody has to perform: the export has to come before every other

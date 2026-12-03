@@ -586,14 +586,14 @@ function announce(
       );
     }
     say(
-      `  ${values.domain} and every <ticket>.${values.domain} must resolve to this server, or ` +
+      `  ${values.domain} and every <name>.${values.domain} must resolve to this server, or ` +
         `no certificate can be issued: a DNS record for ${values.domain}, and one wildcard ` +
         `record (*.${values.domain}) for every workspace.`,
     );
     say("  the first request may take a few seconds while Let's Encrypt issues it.");
     say(
       '  workspaces published under this name: houston up -v <X.Y.Z> --domain ' +
-        `<ticket>.${values.domain}`,
+        `<name>.${values.domain}`,
     );
   }
   if (values.accounts) {
