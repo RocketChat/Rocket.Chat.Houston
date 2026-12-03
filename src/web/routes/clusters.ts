@@ -214,7 +214,7 @@ export function register(app: FastifyInstance): void {
     const eks = eksModule();
     const body = requestBody(request.body, true);
     const name = stripText(orText(body.name));
-    if (name === '') throw new ValidationError('`name` is required, e.g. {"name": "support"}');
+    if (name === '') throw new ValidationError('`name` is required, e.g. {"name": "team-eks"}');
     const rawSubnets = isTruthy(body.subnets) ? body.subnets : {};
     if (typeof rawSubnets !== 'object' || Array.isArray(rawSubnets)) {
       throw new ValidationError('`subnets` wants an object of {availability-zone: subnet-id}');

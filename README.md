@@ -1,12 +1,10 @@
 # houston
 
-houston starts a customer's exact Rocket.Chat version on your machine, so you can
-reproduce their issue in minutes. One command boots that version with a compatible
-MongoDB, and can add LDAP, SAML, OIDC, email, S3 or sample data. When the ticket is
-closed, one command removes it.
+houston runs any Rocket.Chat version on your machine in minutes. One command boots
+that version with a compatible MongoDB, and can add LDAP, SAML, OIDC, email, S3 or
+sample data. When you are done, one command removes it.
 
-It is built for Rocket.Chat support engineers. What it starts is for reproducing a
-problem, not for serving real users.
+What it starts is for testing, not for serving real users.
 
 ## Before you start
 
@@ -36,23 +34,23 @@ Your workspaces are kept.
 
 ## Your first workspace
 
-Start Rocket.Chat 8.5.1 for ticket TICKET-1234:
+Start Rocket.Chat 8.5.1:
 
 ```bash
-houston up --version 8.5.1 --name TICKET-1234 --wait
+houston up --version 8.5.1 --name <name> --wait
 ```
 
-- `--version` is the Rocket.Chat version to reproduce on. Give the full version, such
-  as `8.5.1`.
-- `--name` is what you call the workspace. Use the ticket id. Names are lowercased, so
-  this workspace is `ticket-1234`, and houston says so.
+- `--version` is the Rocket.Chat version to run. Give the full version, such as
+  `8.5.1`.
+- `--name` is whatever you want to call the workspace. Names are lowercased, and
+  houston says so when it changes one.
 - `--wait` returns once Rocket.Chat is serving and its setup wizard is done. The first
   run downloads images and can take several minutes. Later runs are faster.
 
 Find its address and login:
 
 ```bash
-houston info --name TICKET-1234
+houston info --name <name>
 ```
 
 Open the URL it prints in your browser and sign in with the admin login it shows. For
@@ -61,7 +59,7 @@ a workspace on your own machine that is `admin` / `admin123`.
 When you are finished:
 
 ```bash
-houston down --name TICKET-1234 --volumes
+houston down --name <name> --volumes
 ```
 
 `--volumes` deletes the workspace's data as well, after asking you to confirm. Without
@@ -94,12 +92,12 @@ Every command explains itself with `--help`, for example `houston up --help`.
 
 | Guide | Read it when |
 |---|---|
-| [User guide](data/docs/guide.md) | you need a preset, sample data, a customer's settings, backups and upgrades, HTTPS, monitoring or the REST API |
-| [Encrypted conversations (E2EE)](data/docs/e2ee.md) | the ticket concerns encrypted DMs, rooms or files |
-| [Voice calls](data/docs/voice.md) | the ticket concerns Voice calls or the SIP integration |
-| [Load testing and capacity](data/docs/loadtest.md) | the ticket is about slowness under load, or how much load a server takes |
-| [Kubernetes](data/docs/kubernetes.md) | the ticket needs Kubernetes, or Rocket.Chat as microservices |
-| [Rocket.Chat on EKS](data/docs/eks.md) | the ticket needs a real cloud cluster. A cluster costs money by the hour, so read the guide before you create one. `houston cluster guide` prints it, and `houston cluster overview` shows what is billing |
+| [User guide](data/docs/guide.md) | you need a preset, sample data, settings exported from another server, backups and upgrades, HTTPS, monitoring or the REST API |
+| [Encrypted conversations (E2EE)](data/docs/e2ee.md) | you work with encrypted DMs, rooms or files |
+| [Voice calls](data/docs/voice.md) | you work with Voice calls or the SIP integration |
+| [Load testing and capacity](data/docs/loadtest.md) | you look into slowness under load, or how much load a server takes |
+| [Kubernetes](data/docs/kubernetes.md) | you need Kubernetes, or Rocket.Chat as microservices |
+| [Rocket.Chat on EKS](data/docs/eks.md) | you need a real cloud cluster. A cluster costs money by the hour, so read the guide before you create one. `houston cluster guide` prints it, and `houston cluster overview` shows what is billing |
 | [Web GUI](data/docs/gui.md) | you prefer a browser, or you share one machine with your team, signing in with Okta or a password |
 | [Scripts and agents](data/docs/automation.md) | a script or a coding agent drives houston: `--json`, exit codes, the agent skill |
 | [Troubleshooting](data/docs/troubleshooting.md) | something does not work |

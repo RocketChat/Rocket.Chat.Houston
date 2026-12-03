@@ -264,8 +264,10 @@ describe('a dump that is not a dump', () => {
   });
 
   it('reports the same line, column and reason earlier releases report', () => {
+    // The advice sentence was reworded on purpose (generic wording, 2026-12); the line,
+    // column and reason before it are still what earlier releases said.
     const advice =
-      " A Rocket.Chat support dump's *-settings.json is a JSON array; if this came from a" +
+      ' An exported Rocket.Chat *-settings.json is a JSON array; if this came from a' +
       ' browser it may be an HTML error page.';
     // Each file, and what earlier releases said about it, recorded.
     for (const [name, text, recorded] of [
@@ -319,8 +321,10 @@ describe('a dump that is not a dump', () => {
       ['cr.json', Buffer.from('[{"_id": "a",\r "value": 1}\r,\r x]')],
       ['crlf.json', Buffer.from('[{"_id": "a",\r\n "value": 1,\r\n "packageValue": 2}]\r\n')],
     ];
+    // The advice sentence was reworded on purpose (generic wording, 2026-12); the line,
+    // column and reason before it are still what earlier releases said.
     const advice =
-      " A Rocket.Chat support dump's *-settings.json is a JSON array; if this came from a" +
+      ' An exported Rocket.Chat *-settings.json is a JSON array; if this came from a' +
       ' browser it may be an HTML error page.';
     // What earlier releases said about each file, or the plan they made from it, recorded.
     const recorded: [string, string][] = [

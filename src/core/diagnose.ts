@@ -10,9 +10,9 @@
  * `match()` is pure string matching so it unit-tests without Docker; `diagnoseFailure()`
  * gathers the evidence and calls it.
  *
- * THE HINT TEXT IS THE CONTRACT. These strings are what a support engineer reads at the
+ * THE HINT TEXT IS THE CONTRACT. These strings are what a user reads at the
  * moment a boot failed, and wording that differs from the established hints gives two
- * different answers to the same ticket. They are held character for character to the
+ * different answers to the same problem. They are held character for character to the
  * established text rather than paraphrased.
  */
 import { composeLogsCapture, composePullCapture } from './runner/engine';

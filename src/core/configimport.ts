@@ -1,11 +1,10 @@
 /**
- * Apply a customer's exported settings to a repro.
+ * Apply settings exported from another Rocket.Chat server to a workspace.
  *
- * Rocket.Chat support dumps contain a `*-settings.json`: a flat list of
- * `{_id, value, packageValue, ...}` for every setting (~1000). To reproduce a customer's
- * config we import only what they actually CHANGED (value != default), minus secrets the dump
- * redacts and a deny-list of settings that are identity- or environment-specific and would
- * break/pollute a local repro.
+ * An exported `*-settings.json` is a flat list of `{_id, value, packageValue, ...}` for
+ * every setting (~1000). To reproduce another server's config we import only what it actually
+ * CHANGED (value != default), minus secrets the export redacts and a deny-list of settings
+ * that are identity- or environment-specific and would break/pollute a local repro.
  *
  * Bypasses nothing dangerous: settings are applied through the same 2FA-guarded REST
  * endpoint the admin UI uses.
@@ -123,7 +122,7 @@ export function buildPlan(settingsJson: string, options: BuildPlanOptions = {}):
     if (!(error instanceof JsonSyntaxError)) throw error;
     throw new Error(
       `${path.basename(settingsJson)} is not valid JSON (line ${String(error.lineno)}, column ` +
-        `${String(error.colno)}: ${error.msg}). A Rocket.Chat support dump's ` +
+        `${String(error.colno)}: ${error.msg}). An exported Rocket.Chat ` +
         `*-settings.json is a JSON array; if this came from a browser it may ` +
         `be an HTML error page.`,
       { cause: error },

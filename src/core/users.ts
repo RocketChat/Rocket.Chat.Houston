@@ -1,7 +1,7 @@
 /**
  * Named accounts for the web GUI -- shared by the CLI and the web API.
  *
- * A shared deployment needs to answer "who tore down TICKET-1234?", and a session token
+ * A shared deployment needs to answer "who tore down that workspace?", and a session token
  * cannot: it is one secret handed to everybody, regenerated on every restart. Named users
  * give attribution, survive restarts, and let a person be removed without disrupting anyone
  * else.

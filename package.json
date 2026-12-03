@@ -1,7 +1,7 @@
 {
   "name": "@rocket.chat/houston",
   "version": "2.1.9",
-  "description": "Reproduce a customer's Rocket.Chat issue on their exact version, in minutes.",
+  "description": "Run any Rocket.Chat version, with a matching MongoDB and the services around it, in one command.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,8 +13,8 @@
   },
   "keywords": [
     "rocket.chat",
-    "reproduction",
-    "support",
+    "testing",
+    "development",
     "docker",
     "kubernetes",
     "cli"

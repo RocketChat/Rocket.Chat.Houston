@@ -414,7 +414,7 @@ describe('explicit human command renderers', () => {
       )
     ).out;
     expect(prepare).toContain(
-      'next  houston up --version <version> --name <ticket> --context support',
+      'next  houston up --version <version> --name <name> --context support',
     );
     const forget = (
       await render(
@@ -547,7 +547,7 @@ describe('explicit human command renderers', () => {
             cluster: 'support',
             title: 'Run a workspace on support',
             why: 'In the GUI: click New workspace and pick support under Where it runs.',
-            command: 'houston up --version <version> --name <ticket> --context support',
+            command: 'houston up --version <version> --name <name> --context support',
           },
           default: 'arn:aws:eks:us-east-1:1:cluster/support',
           unreadable: '',
@@ -570,7 +570,7 @@ describe('explicit human command renderers', () => {
       '2 clusters · 1 billing · ~$10.66/day · spent so far ~$23.41 · 2 workspaces',
     );
     expect(out).toContain('next  Run a workspace on support');
-    expect(out).toContain('      houston up --version <version> --name <ticket> --context support');
+    expect(out).toContain('      houston up --version <version> --name <name> --context support');
     // `?` still means unread, never zero; a pipe gets no colour.
     expect(out).not.toContain('\u001b[');
   });

@@ -199,8 +199,8 @@ export function build(params: Params, ports: PortMap): Preset {
     ...emptyPreset('livechat'),
     description:
       'Rocket.Chat Omnichannel with the Livechat widget embedded on a ' +
-      `separate demo website (${widgetUrl}). Reproduce widget-load / CORS ` +
-      '/ routing / agent-availability tickets. Admin is the agent.',
+      `separate demo website (${widgetUrl}). Try widget loading, CORS, ` +
+      'routing and agent availability. Admin is the agent.',
     env: livechatSettings(registration),
     softEnv: [EMAIL_2FA],
     services: widgetService(port),

@@ -5,7 +5,7 @@
  * and test a version against a specifier. `versions.yaml` uses exactly
  * three specifier shapes -- `>=X`, `>=X,<Y` and `<X` -- so those three are implemented and
  * **everything else throws**. A silent mistranslation of a specifier nobody implemented would
- * pair the wrong MongoDB with a customer's Rocket.Chat, which is the one job this tool has.
+ * pair the wrong MongoDB with a Rocket.Chat version, which is the one job this tool has.
  *
  * TWO RULES THAT LOOK LIKE EDGE CASES AND ARE NOT. Both were measured against the specifier standard
  * reference implementation:

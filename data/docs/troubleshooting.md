@@ -94,7 +94,7 @@ Seen on Rocket.Chat 8.5.1, and the same with or without houston's edge in front:
 | "could not read … home-id" | Not damage: usually a `sudo houston` left it owned by root. Fix its owner or permissions; do not delete it, or this home's namespaces read as another home's. |
 | "is already served for workspace '<other>' by its cluster's ingress" | On a cluster that serves HTTPS itself (EKS with no edge here), two workspaces cannot share a `--domain`. Give this one another name, or `houston down --name <other>` first. |
 
-Names are lowercase: `TICKET-1234` lives in namespace `houston-ticket-1234`.
+Names are lowercase: a workspace's namespace is `houston-<name>`, with the name lowercased.
 
 ## HTTPS and certificates
 

@@ -366,7 +366,7 @@ what order. It is for reading, not a contract.
 - **houston does not load an outside database.** `restore` takes only the `.rcbak`
   bundles `houston backup` makes, and a mongodump from another server is not one. Say so,
   and ask before loading someone's data any other way. For a settings export,
-  `config-import` takes a support dump's `*-settings.json`.
+  `config-import` takes a `*-settings.json` exported from another server.
 - **Everything binds `127.0.0.1`** unless told otherwise, because workspaces use weak,
   well-known credentials. Widening that is a decision for a person.
 

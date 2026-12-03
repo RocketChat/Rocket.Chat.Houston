@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const EXPECTED = '49c82cda71e49a63cfae86ad89c8467d329c92a5b2189ee634cd4988e384d726';
+const EXPECTED = '8ba3be2a8d7684258ac4206e1e533d421de821a70a01927e23d2a56608c44789';
 // Re-recorded for the 9.x sign-in notice saying what 9.0.0 does, not what it was set to do:
 // without a license or a registration token those sign-ins are refused.
 // Re-recorded for side ports allocated per workspace: the Presets page says each preset's
@@ -157,6 +157,9 @@ const EXPECTED = '49c82cda71e49a63cfae86ad89c8467d329c92a5b2189ee634cd4988e384d7
 // listing every bundle on the box with restore as new from it, a restore-as-new dialog that
 // says a held side port before anything starts, and "Roll back to <version>" behind a red
 // confirm.
+// Re-recorded for general wording: the workspace filter reads "Filter by name or version…",
+// the import dialog's file is "Settings exported from another server", the PAT box says "as a
+// script would", and the EKS sign-in example uses the profile name houston-eks.
 const ASSET_ROOT = 'data/webui';
 const RECORDED_LABEL = 'houston/data/webui';
 const ASSETS = [

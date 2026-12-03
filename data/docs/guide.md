@@ -7,7 +7,7 @@ Every command also explains itself: `houston <command> --help`.
 
 **Contents:** [Commands at a glance](#commands-at-a-glance) ·
 [Everyday lifecycle](#everyday-lifecycle) · [Presets](#presets) ·
-[Sample data](#sample-data) · [A customer's settings](#a-customers-settings) ·
+[Sample data](#sample-data) · [Settings from another server](#settings-from-another-server) ·
 [Settings and environment variables](#settings-and-environment-variables) ·
 [Backup, restore, upgrade](#backup-restore-upgrade) · [HTTPS](#https) ·
 [Monitoring](#monitoring) · [Load testing](loadtest.md) ·
@@ -37,12 +37,12 @@ Every command also explains itself: `houston <command> --help`.
 
 ```bash
 houston list                          # every workspace: version, MongoDB, runtime, port, state, URL
-houston info  --name ticket-1234      # URL, login, links, notes
-houston logs  --name ticket-1234 -f   # follow the logs (Ctrl-C to stop)
-houston ready --name ticket-1234      # wait until Rocket.Chat is serving
+houston info  --name <name>           # URL, login, links, notes
+houston logs  --name <name> -f        # follow the logs (Ctrl-C to stop)
+houston ready --name <name>           # wait until Rocket.Chat is serving
 ```
 
-A workspace can live as long as the ticket does. Pause and resume it instead of
+A workspace can live as long as you need it. Pause and resume it instead of
 creating it again:
 
 | Command | What it does |
@@ -73,7 +73,7 @@ server it is the same for everyone using it: give `--name` there.
 
 ```bash
 houston up --version 8.5.1 --name main --pin
-houston use ticket-1234        # later commands without --name act on ticket-1234
+houston use <name>             # later commands without --name act on <name>
 ```
 
 **Remove workspaces you are done with.** Each one uses about 1.1 GB of memory, `up`
@@ -84,12 +84,12 @@ out of memory.
 
 ## Presets
 
-A preset adds the service a ticket is about, wires Rocket.Chat to it, and turns the
+A preset adds a service such as LDAP or email, wires Rocket.Chat to it, and turns the
 feature on, so it is ready when you sign in.
 
 ```bash
 houston presets                                                  # what exists
-houston up --version 8.5.1 --name ticket-1234 --preset ldap --wait
+houston up --version 8.5.1 --name <name> --preset ldap --wait
 ```
 
 | Preset | Starts | Use it for |
@@ -104,7 +104,7 @@ houston up --version 8.5.1 --name ticket-1234 --preset ldap --wait
 | `livechat` | Omnichannel, an agent and a demo page with the widget | the widget, CORS, routing |
 | `e2ee` | end-to-end encryption switched on, and three test users | encrypted DMs, rooms and files ([guide](e2ee.md)) |
 | `voice` | two test users for Voice calls; `sip_integration=on` adds Drachtio and FreeSWITCH; `pbx=on` a lab PBX | calls between users, the SIP integration, PBX calls ([guide](voice.md)) |
-| `webhooks` | a web inbox (webhook-tester) every outgoing integration call and Omnichannel webhook lands in, and two sample integrations | integrations, webhooks and their scripts; a customer dump's real endpoints (`--set capture=all`) ([below](#webhooks)) |
+| `webhooks` | a web inbox (webhook-tester) every outgoing integration call and Omnichannel webhook lands in, and two sample integrations | integrations, webhooks and their scripts; a restored server's real endpoints (`--set capture=all`) ([below](#webhooks)) |
 
 For `ldap`, `saml` and `oidc`, sign in as **`user1` / `user1`**. `houston info` lists
 each preset's consoles and logins.
@@ -144,7 +144,7 @@ Things to know:
 - **Presets combine.** Give `--preset` more than once:
 
   ```bash
-  houston up --version 8.5.1 --name ticket-1234 --preset ldap --preset email --wait
+  houston up --version 8.5.1 --name <name> --preset ldap --preset email --wait
   ```
 
   Directory users then get email two-factor codes in Mailpit. Order does not matter: the
@@ -194,7 +194,7 @@ served under the HTTPS name. From elsewhere, `ssh -L 8086:127.0.0.1:8086 <host>`
 `up --force` keep them; `down --volumes` removes them. An inbox idle for 31 days loses its
 session; `houston ready` makes a new one.
 
-A restored customer backup keeps posting to the customer's real services. `--set
+A backup restored from a real server keeps posting to that server's real services. `--set
 capture=all` repoints every outgoing integration, and the Omnichannel webhook, at the
 inbox and lists the original URLs under Webhooks in `houston info`; each repointed URL
 keeps the original in its `?from=` query, so the inbox shows where a call was bound. From
@@ -209,7 +209,7 @@ the same name. `--preset` always takes a name, never a path.
 
 ```yaml
 name: my-scenario
-description: What this reproduces.
+description: What this sets up.
 env:
   OVERWRITE_SETTING_Some_Setting: "true"
 services:
@@ -229,8 +229,8 @@ houston up --version 8.5.1 --name ee --reg-token <token> --wait
 ```
 
 To stop typing it, put `reg_token:` in `~/.houston/config.yaml` or export
-`HOUSTON_REG_TOKEN`. **A registration token is a real licence.** Never paste one into a
-support case.
+`HOUSTON_REG_TOKEN`. **A registration token is a real licence.** Never paste one into an
+issue, a chat or a shared document.
 
 Or hand it the licence itself, from a file or from stdin, never on the command line:
 
@@ -268,10 +268,10 @@ https://<name>`). `houston info` and the GUI's notes say which applies to a work
 latest batch back by identity. Both CLI and GUI use the same plans and executor.
 
 ```bash
-houston up --version 8.5.1 --name ticket-1234 --seed --seed-profile standard --verify-seed
-houston seed --name ticket-1234 --profile large --verify-seed
-houston seed --name ticket-1234 --users 30 --channels 10 --messages 40
-houston seed --name ticket-1234 --profile small --scenario room-states --scenario permissions --history-days 180 --verify-seed
+houston up --version 8.5.1 --name <name> --seed --seed-profile standard --verify-seed
+houston seed --name <name> --profile large --verify-seed
+houston seed --name <name> --users 30 --channels 10 --messages 40
+houston seed --name <name> --profile small --scenario room-states --scenario permissions --history-days 180 --verify-seed
 ```
 
 | Profile | Users | Rooms | Main messages | Thread replies | Files | Total content |
@@ -324,7 +324,7 @@ SCRAM credentials and custom database names are read from the live configuration
 credentials are never put in command arguments or seed receipts.
 
 A durable receipt records exact identities before and after writes. If interrupted,
-repeat the same options or run `houston ready --name ticket-1234`; the original run
+repeat the same options or run `houston ready --name <name>`; the original run
 and historical reference are resumed. An unidentified upload or an ambiguous media
 confirmation is refused rather than creating duplicates. Keep the receipt to
 investigate that refusal; do not delete it and replay the batch.
@@ -344,7 +344,7 @@ may need its configuration corrected for native custom emoji to load.
 **Check the result.** `verification.ok` is true only after complete readback, false
 for a confirmed mismatch and null when a check is unreadable. `--verify-seed` accepts
 only true. `seed` has no `--json`; its exit code is the strict gate, and
-`houston info --name ticket-1234 --json` exposes the saved result at `data.seed.ok`.
+`houston info --name <name> --json` exposes the saved result at `data.seed.ok`.
 
 ### Large volumes
 
@@ -352,8 +352,8 @@ For "50k users" or "a room with 800k messages will not load", `--scale` writes
 straight into MongoDB:
 
 ```bash
-houston seed --name ticket-1234 --scale users=50000,messages=800000@general
-houston seed --name ticket-1234 --clear-scale    # removes exactly what --scale added
+houston seed --name <name> --scale users=50000,messages=800000@general
+houston seed --name <name> --clear-scale         # removes exactly what --scale added
 ```
 
 These rows skip Rocket.Chat's own hooks: scale users cannot log in and scale messages
@@ -362,13 +362,13 @@ normal seed for how a feature behaves. `--scale` works on Docker workspaces only
 
 ---
 
-## A customer's settings
+## Settings from another server
 
-Load the settings export from a customer's support dump:
+Load a settings export (`*-settings.json`) taken from another Rocket.Chat server:
 
 ```bash
-houston config-import ./8.5.0-settings.json --name ticket-1234 --dry-run   # see what would change
-houston config-import ./8.5.0-settings.json --name ticket-1234 --only Livechat,LDAP
+houston config-import ./8.5.0-settings.json --name <name> --dry-run        # see what would change
+houston config-import ./8.5.0-settings.json --name <name> --only Livechat,LDAP
 ```
 
 It skips redacted secrets and lists them, so you can set them by hand. It also skips
@@ -380,10 +380,10 @@ settings that would break a local workspace, such as `Site_Url`,
 ## Settings and environment variables
 
 ```bash
-houston env --name ticket-1234                                   # the effective environment, secrets masked
-houston env --name ticket-1234 --setting Message_AllowEditing=false   # a Rocket.Chat setting
-houston env --name ticket-1234 --set MY_FLAG=true                # a plain environment variable
-houston env --name ticket-1234 --unset MY_FLAG
+houston env --name <name>                                        # the effective environment, secrets masked
+houston env --name <name> --setting Message_AllowEditing=false        # a Rocket.Chat setting
+houston env --name <name> --set MY_FLAG=true                     # a plain environment variable
+houston env --name <name> --unset MY_FLAG
 ```
 
 Most Rocket.Chat configuration is a **setting**, the thing you change in the admin
@@ -415,11 +415,11 @@ see the [Kubernetes guide](kubernetes.md#what-kubernetes-refuses).
 ## Backup, restore, upgrade
 
 ```bash
-houston backup  --name ticket-1234 --label "before upgrade"   # writes ~/.houston/backups/<file>.rcbak
+houston backup  --name <name> --label "before upgrade"        # writes ~/.houston/backups/<file>.rcbak
 houston backups                                               # list the backups
 houston restore <bundle> --new                                # rebuild the whole workspace from one file
-houston upgrade --name ticket-1234 --to 8.6.1                 # backs up first
-houston upgrade --name ticket-1234 --rollback
+houston upgrade --name <name> --to 8.6.1                      # backs up first
+houston upgrade --name <name> --rollback
 ```
 
 - **A backup is a bundle:** the database plus the version, preset and parameters that
@@ -455,11 +455,11 @@ every HTTPS name on the machine. It starts with the first workspace that needs i
 ```bash
 # A real name, with a Let's Encrypt certificate. The name must point at this machine; under
 # a wildcard DNS record (*.example.com) that already does, any name works with no DNS change.
-houston up --version 8.5.1 --name ticket-1234 --domain t1234.example.com --email you@example.com
+houston up --version 8.5.1 --name <name> --domain rc.example.com --email you@example.com
 
 # No domain and no internet: houston's own certificate authority, for a browser on this machine.
 houston trust-ca                                              # once per machine
-houston up --version 8.5.1 --name ticket-1234 --https         # https://ticket-1234.houston.localhost
+houston up --version 8.5.1 --name <name> --https              # https://<name>.houston.localhost
 ```
 
 The email is remembered (`houston config set acme.email <address>`). It is the contact for
@@ -485,7 +485,7 @@ running houston (see [Webhooks](#webhooks)).
 ```bash
 houston edge status              # is it running, which names, can it reach each one
 houston edge stop                # frees ports 80 and 443: every HTTPS workspace goes offline
-houston tls-status --name ticket-1234
+houston tls-status --name <name>
 ```
 
 While the edge is stopped, every HTTPS name on the machine is unreachable, so `doctor`
@@ -515,9 +515,9 @@ the password only on an empty database; `up` says so.
 Prometheus, Grafana and Loki on top of any workspace:
 
 ```bash
-houston up --version 8.5.1 --name ticket-1234 --monitor
-houston monitor --name ticket-1234          # or add it later, without restarting Rocket.Chat
-houston monitor --name ticket-1234 --off
+houston up --version 8.5.1 --name <name> --monitor
+houston monitor --name <name>               # or add it later, without restarting Rocket.Chat
+houston monitor --name <name> --off
 ```
 
 - **Grafana** on a Docker loopback workspace is at `http://localhost:5050` (`admin` / `admin`, anonymous Viewer on),
@@ -545,21 +545,21 @@ host configured for the stack; other workspace hosts serve the same relative pat
 Upgrading an older stack to this path restarts Grafana; anyone using an existing
 port-forward must run `houston monitor --name <name>` again on their own box.
 
-A bare `--root-url` uses the local Grafana URL; a customer proxy must route `/grafana` to Grafana and configure its sub-path.
+A bare `--root-url` uses the local Grafana URL; a proxy in front of it must route `/grafana` to Grafana and configure its sub-path.
 
 ---
 
 ## REST API
 
 ```bash
-houston token --name ticket-1234                    # auth headers for curl
-houston api   --name ticket-1234 GET /api/v1/me
-houston api   --name ticket-1234 --pat POST /api/v1/users.update -d '{"userId":"ID","data":{"name":"X"}}'
-houston api   --name ticket-1234 --2fa POST /api/v1/settings/Message_AllowEditing -d '{"value":false}'
-houston pat   --name ticket-1234                    # create a Personal Access Token
+houston token --name <name>                         # auth headers for curl
+houston api   --name <name> GET /api/v1/me
+houston api   --name <name> --pat POST /api/v1/users.update -d '{"userId":"ID","data":{"name":"X"}}'
+houston api   --name <name> --2fa POST /api/v1/settings/Message_AllowEditing -d '{"value":false}'
+houston pat   --name <name>                         # create a Personal Access Token
 ```
 
-`--pat` calls the API the way a customer's Personal Access Token would (with "Ignore
+`--pat` calls the API the way a script with a Personal Access Token would (with "Ignore
 2FA"). `--2fa` gets past an admin endpoint that asks for two-factor authentication.
 The web GUI has the same console.
 
