@@ -6,3 +6,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # v2 needs Changesets v3, which publishes a yarn project with `yarn npm publish`, not the npm
+      # CLI release.yml sets up for trusted publishing. Moving to it is a change of its own.
+      - dependency-name: changesets/action
+        update-types: ["version-update:semver-major"]

@@ -1,16 +1,19 @@
 name: tests
 
-# A pull request runs once, and main runs once per push. Without the branch filter every push
-# to a PR branch ran twice (push and pull_request), and a tag push ran it a third time.
+# A pull request runs this once. A push to main runs it through release.yml, which calls it as
+# the gate before it versions or publishes anything, so main runs it once too. The release pull
+# request is opened by a bot, which starts no workflow, so release.yml dispatches this on it.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
+  workflow_dispatch:
 
 # One run per ref. Without this, a push on top of a push leaves the first run
-# grinding through a 7-minute suite nobody will read.
+# grinding through a 7-minute suite nobody will read. The name is spelled out: called from
+# release.yml, `github.workflow` is the caller's name, and sharing the caller's group deadlocks.
+# The event keeps a manual run on main from cancelling the release gate (a called run's is push).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 # Nothing by default; each job asks for read access to the code and nothing more.
