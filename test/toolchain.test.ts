@@ -231,3 +231,52 @@ describe('lint-enforced architecture', () => {
     }
   });
 });
+
+describe('the release version bump', () => {
+  // `yarn version-packages` is what the release pull request runs. `changeset version` moves
+  // package.json; this tool moves every other file that quotes the version. A quote it misses
+  // fails the suite on the release pull request, after the version has already been chosen.
+  const tool = require(path.join(ROOT, 'tools', 'version-packages.js')) as {
+    PINNED: string[];
+    pin: (text: string, from: string, to: string) => { text: string; count: number };
+  };
+
+  it('moves the quoted version in each form it is quoted, and nothing else', () => {
+    const lines = (version: string) => [
+      `{"houston_version":"${version}",`,
+      String.raw`\"houston_version\": \"${version}\"`,
+      String.raw`{"code":0,"stdout":"houston ${version}\n","stderr":""},`,
+    ];
+    const untouched = [
+      'a workspace made by houston 2.1.9 or earlier',
+      '{"houston_version":"2.1.90"}',
+    ];
+    const { text, count } = tool.pin(
+      [...lines('2.1.9'), ...untouched].join('\n'),
+      '2.1.9',
+      '2.1.10',
+    );
+    expect(count).toBe(3);
+    expect(text).toBe([...lines('2.1.10'), ...untouched].join('\n'));
+  });
+
+  it('is told about every file that quotes the running version', () => {
+    const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+      version: string;
+    };
+    // package.json is changesets' to move, and the skill is regenerated from it.
+    const own = new Set(['package.json', 'data/skill/SKILL.md']);
+    const listed = run('git', ['ls-files', '-z']);
+    expect(listed.status).toBe(0);
+    const quoting = listed.stdout
+      .split('\0')
+      .filter((file) => /\.(md|json|ya?ml|ts|js)$/u.test(file) && !own.has(file))
+      // Tracked but deleted in the working tree, as `changeset version` leaves the changesets it read.
+      .filter((file) => fs.existsSync(path.join(ROOT, file)))
+      .filter(
+        (file) => tool.pin(fs.readFileSync(path.join(ROOT, file), 'utf8'), version, 'x').count > 0,
+      );
+    expect(quoting.length).toBeGreaterThan(0);
+    expect(quoting.sort()).toEqual([...tool.PINNED].sort());
+  });
+});

@@ -244,19 +244,34 @@ is noise on a shared runner. **Before a merge, run all of them.**
 
 ## Releasing
 
-A release is published from `main`, from a clean tree, by a maintainer, so the package
-on the registry is exactly a commit on `main`.
+Releases ship from CI, with [changesets](https://github.com/changesets/changesets). Nobody
+runs `npm publish` by hand.
 
-1. **Move the version** in `package.json`, then run `yarn skill:generate`, because the
-   skill carries the version.
-2. **Run every gate** in the table above.
-3. **Look at the package:** `npm publish --dry-run` lists every file the tarball holds.
-   `prepack` deletes `dist/` and rebuilds it from this commit first, so a stale build
-   cannot ship.
-4. **Publish:** `npm login` once, then `npm publish`.
-5. **Tag it:** `git tag -a vX.Y.Z` on the published commit, then push `main` and the tag.
+1. **A pull request that changes what users get adds a changeset:** run `yarn changeset`,
+   pick the bump and write one sentence for the changelog; it lands as a file in
+   `.changeset/`. A change to CI, tests or contributor docs needs none. A dependency bump
+   that fixes a security advisory in something the package installs gets a patch changeset,
+   added by whoever merges it; a development-only bump gets none.
+2. **Pick patch.** houston stays on 2.1.x for now: every changeset is `patch`, new features
+   included. Minor or major only when the maintainers decide to move it.
+3. **The release pull request.** On every push to `main`, `.github/workflows/release.yml`
+   runs the CI gate, then collects the pending changesets into one pull request, "Release
+   houston X.Y.Z; vX.Y.Z". Its `yarn version-packages` moves the version in `package.json`,
+   writes `CHANGELOG.md`, updates every file that quotes the version and regenerates the
+   skill. The workflow starts CI on it, because a pull request a workflow opens starts none
+   by itself. Each later merge to `main` updates it.
+4. **Merge it to publish.** The push that merge makes runs the gate again, then publishes
+   that version to npm with trusted publishing (the package carries provenance), tags
+   `vX.Y.Z` and writes the GitHub Release from the changelog entry.
 
-A version can be published only once. A fix after that ships as the next patch version.
+If the publish step fails, re-run it. Until that version is on npm, merge nothing that
+carries a changeset: a pending changeset makes the next run open the next release pull
+request instead of publishing the waiting version, so a fix goes in without one. If npm has
+the version but the tag or the GitHub Release is missing, a re-run finds nothing to publish
+and adds neither: tag the commit the publishing run checked out as `vX.Y.Z`, push the tag,
+and create the release from that version's `CHANGELOG.md` entry. Never `npm publish` by
+hand, or npm, the tag and the changelog drift apart. A version can be published only once,
+so a fix after that ships as the next patch.
 
 ---
 
