@@ -1,0 +1,8 @@
+version: 2
+updates:
+  # The workflows pin each action to a commit; this keeps those commits current. npm version
+  # updates stay off: npm security updates come from the repository's Dependabot setting.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

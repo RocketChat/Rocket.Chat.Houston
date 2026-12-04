@@ -1,7 +1,10 @@
 name: tests
 
+# A pull request runs once, and main runs once per push. Without the branch filter every push
+# to a PR branch ran twice (push and pull_request), and a tag push ran it a third time.
 on:
   push:
+    branches: [main]
   pull_request:
 
 # One run per ref. Without this, a push on top of a push leaves the first run
@@ -10,16 +13,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Read-only. The default token is read-write on `push`, and nothing here needs to
-# write anything.
-permissions:
-  contents: read
+# Nothing by default; each job asks for read access to the code and nothing more.
+permissions: {}
 
 jobs:
   # The whole gate: the suite needs nothing but Node.
   typescript:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -30,8 +33,9 @@ jobs:
         # thing that would have caught it.
         node-version: ["24", "26"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      # Actions are pinned to a commit, not a tag that can move; Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
       # `packageManager` in package.json pins yarn EXACTLY, and corepack is what
@@ -55,3 +59,86 @@ jobs:
       # that has gone blind fails the build instead of passing it.
       - run: yarn depcruise
       - run: yarn depcruise:selftest
+
+  # The rest of CONTRIBUTING's gates, except `yarn test:timing` (a timing ratio is noise on a
+  # shared runner). Each one runs even when an earlier one failed, so one red run names them all.
+  checks:
+    runs-on: ubuntu-latest
+    # The zero-skips self-test ends by running the whole suite under --ci.
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm install -g corepack && corepack enable
+      - id: install
+        run: yarn install --immutable
+      - name: format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: yarn format
+      - name: GUI hash
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: yarn verify:gui-hash
+      # The self-test proves the reporter is silent on a run WITHOUT --ci. GitHub sets CI=true,
+      # which Jest reads as --ci, so that case is set up as on a laptop; its --ci cases pass the flag.
+      - name: zero-skips self-test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          CI: "false"
+        run: yarn test:zero-skips:selftest
+      - name: process contracts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: yarn test:process-contracts
+
+  # The GUI in Chromium, in-process. The zero-skips reporter refuses a skipped test, so a
+  # missing browser fails the run rather than passing a GUI nobody rendered.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm install -g corepack && corepack enable
+      - run: yarn install --immutable
+      - run: npx playwright install --with-deps chromium
+      - run: yarn test:browser
+
+  # What a publish would ship: `npm pack` runs `prepack`, which deletes dist/ and rebuilds it,
+  # exactly as `npm publish` does. The tarball is installed where nothing else is and run.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm install -g corepack && corepack enable
+      - run: yarn install --immutable
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: install the tarball in an empty directory and run it
+        run: |
+          set -euo pipefail
+          export HOUSTON_HOME="$(mktemp -d)" HOUSTON_SKILL_HOME="$(mktemp -d)"
+          want="houston $(node -p 'require("./package.json").version')"
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/rocket.chat-houston-*.tgz
+          got="$(npx --no-install houston --version)"
+          echo "$got"
+          test "$got" = "$want"
+          npx --no-install houston --help >/dev/null
+          pkg=node_modules/@rocket.chat/houston
+          for file in dist/cli/entry.js bin/houston data/docs/guide.md data/webui/index.html data/skill/SKILL.md; do
+            test -f "$pkg/$file" || { echo "the package is missing $file"; exit 1; }
+          done
+          if [ -e "$pkg/src" ]; then echo "the package ships src/"; exit 1; fi

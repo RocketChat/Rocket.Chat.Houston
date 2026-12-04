@@ -226,17 +226,19 @@ and the dark theme. Never stop a `serve` you did not start.
 | `yarn test --ci` | the Jest suite, zero skips, at least `FLOOR` tests | yes |
 | `yarn depcruise` | every module is ranked, and no import goes sideways or up | yes |
 | `yarn depcruise:selftest` | the layer gate still sees: it plants a cycle and a seam bypass and requires both reported | yes |
-| `yarn format` | Prettier, check only | |
-| `yarn test:zero-skips:selftest` | the zero-skips reporter still catches each defect it claims to | |
-| `yarn test:browser` | the GUI in Chromium, in-process: exactly 112 pass, none skip | |
-| `yarn verify:gui-hash` | `data/webui` is byte for byte the pinned GUI | |
-| `yarn test:process-contracts` | the process and Docker seams' contracts, run in band | |
+| `yarn format` | Prettier, check only | yes |
+| `yarn test:zero-skips:selftest` | the zero-skips reporter still catches each defect it claims to | yes |
+| `yarn test:browser` | the GUI in Chromium, in-process: exactly the `EXPECTED` count in `tools/browser-results.js` pass, none skip | yes |
+| `yarn verify:gui-hash` | `data/webui` is byte for byte the pinned GUI | yes |
+| `yarn test:process-contracts` | the process and Docker seams' contracts, run in band | yes |
 | `yarn test:timing` | sign-in takes as long for an unknown name as for a real one | |
 | `yarn lint:truthiness` | the lint rule that protects the three-state `Answer` is live | |
 | `yarn skill:check` | the skill file matches the build (also covered inside `yarn test --ci`) | |
 
-CI (`.github/workflows/ci.yml`) runs the first five on Node 24 and 26. **Before a merge,
-run all of them.**
+CI (`.github/workflows/ci.yml`) runs every gate marked yes: the first five on Node 24 and
+26, the rest on Node 24. It also packs the package as a publish would, installs the tarball
+in an empty directory and runs it. `yarn test:timing` stays local, because a timing ratio
+is noise on a shared runner. **Before a merge, run all of them.**
 
 ---
 
