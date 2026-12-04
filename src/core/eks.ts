@@ -2129,7 +2129,7 @@ export async function shareCluster(
     already,
     lines: [
       `aws eks update-kubeconfig --name ${name} --region ${region}`,
-      `houston up --version <version> --name <ticket> --context ${name}`,
+      `houston up --version <version> --name <name> --context ${name}`,
     ],
   };
 }

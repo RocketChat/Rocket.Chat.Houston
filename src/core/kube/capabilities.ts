@@ -189,7 +189,7 @@ function atLeast(left: readonly number[], right: readonly number[]): boolean {
  * `doctor`'s screen and was never compared against anything.
  *
  * THE IRONY IS THE POINT: the amd64-only range is precisely the range houston exists for.
- * Reproducing a customer's old version is the product's whole purpose, and a Graviton
+ * Running an old version exactly is the product's whole purpose, and a Graviton
  * node group is an ordinary way to run EKS cheaply.
  *
  * Bounded by what is actually known. An unread architecture is not a mismatch, an

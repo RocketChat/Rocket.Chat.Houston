@@ -969,7 +969,7 @@
   },
   "livechat@ce8fff04": {
    "name": "livechat",
-   "description": "Rocket.Chat Omnichannel with the Livechat widget embedded on a separate demo website (http://localhost:8090). Reproduce widget-load / CORS / routing / agent-availability tickets. Admin is the agent.",
+   "description": "Rocket.Chat Omnichannel with the Livechat widget embedded on a separate demo website (http://localhost:8090). Try widget loading, CORS, routing and agent availability. Admin is the agent.",
    "env": {
     "OVERWRITE_SETTING_Livechat_enabled": "true",
     "OVERWRITE_SETTING_API_Enable_CORS": "true",
@@ -1042,7 +1042,7 @@
   },
   "livechat@e11167fd": {
    "name": "livechat",
-   "description": "Rocket.Chat Omnichannel with the Livechat widget embedded on a separate demo website (http://localhost:8090). Reproduce widget-load / CORS / routing / agent-availability tickets. Admin is the agent.",
+   "description": "Rocket.Chat Omnichannel with the Livechat widget embedded on a separate demo website (http://localhost:8090). Try widget loading, CORS, routing and agent availability. Admin is the agent.",
    "env": {
     "OVERWRITE_SETTING_Livechat_enabled": "true",
     "OVERWRITE_SETTING_API_Enable_CORS": "true",
@@ -1115,7 +1115,7 @@
   },
   "multi-instance@37fa0975": {
    "name": "multi-instance",
-   "description": "2 Rocket.Chat instances behind Traefik, sharing one Mongo replica set and NATS. Reproduce horizontal-scaling / real-time-across-instances tickets.",
+   "description": "2 Rocket.Chat instances behind Traefik, sharing one Mongo replica set and NATS. Try horizontal scaling and real-time updates across instances.",
    "env": {},
    "services": {
     "nats": {
@@ -1176,7 +1176,7 @@
   },
   "multi-instance@ed8281be": {
    "name": "multi-instance",
-   "description": "5 Rocket.Chat instances behind Traefik, sharing one Mongo replica set and NATS. Reproduce horizontal-scaling / real-time-across-instances tickets.",
+   "description": "5 Rocket.Chat instances behind Traefik, sharing one Mongo replica set and NATS. Try horizontal scaling and real-time updates across instances.",
    "env": {},
    "services": {
     "nats": {
@@ -1914,7 +1914,7 @@
     "  That entry works only for a browser on the machine running houston. From",
     "  another computer, re-create with:  --bind 0.0.0.0 --set s3_host=<this host>",
     "Remove the line to reproduce the classic 'presigned URL unreachable'",
-    "ticket symptom (uploads work, previews/downloads break)."
+    "symptom (uploads work, previews/downloads break)."
    ],
    "instances": 1,
    "entry_service": "",
@@ -2005,7 +2005,7 @@
     "  — bucket 'houston-uploads' is created automatically; watch uploads land in it.",
     "Upload any file/image in RC; it goes to MinIO instead of GridFS.",
     "Downloads are proxied through RC (no hosts entry needed). For real",
-    "presigned-URL behaviour: --set presigned=true (reproduces that ticket class)."
+    "presigned-URL behaviour: --set presigned=true (reproduces that class of problem)."
    ],
    "instances": 1,
    "entry_service": "",

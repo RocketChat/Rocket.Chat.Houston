@@ -1,6 +1,6 @@
 # Load testing and capacity
 
-Two commands show how a workspace behaves under load, on the customer's exact version:
+Two commands show how a workspace behaves under load, on the exact version you choose:
 
 - **`houston loadtest`** puts a load on the workspace for a set time. It reports how fast
   Rocket.Chat answered, how many requests failed, and why it slowed down.
@@ -10,11 +10,11 @@ Two commands show how a workspace behaves under load, on the customer's exact ve
 Both work on **Docker workspaces only**, from the terminal or from the GUI.
 
 ```bash
-houston up --name ticket-1234 --version 8.9.1 --wait
-houston seed --name ticket-1234                 # users for the load to log in as
-houston loadtest --name ticket-1234 --scenario journey --vus 20 --duration 30s
-houston capacity --name ticket-1234
-houston down --name ticket-1234 --volumes
+houston up --name <name> --version 8.9.1 --wait
+houston seed --name <name>                      # users for the load to log in as
+houston loadtest --name <name> --scenario journey --vus 20 --duration 30s
+houston capacity --name <name>
+houston down --name <name> --volumes
 ```
 
 **Contents:** [How it works](#how-it-works) · [Scenarios](#scenarios) ·
@@ -45,7 +45,7 @@ The first run downloads the k6 image, `grafana/k6`.
 | The API rate limiter is off | otherwise Rocket.Chat refuses the load (429) and you measure the limiter | back on |
 | Prometheus metrics are on | to read Rocket.Chat's event-loop lag | as it was |
 | The MongoDB profiler is on | to catch queries slower than `--slowms` | as it was |
-| CPU and RAM caps, with `--constrain` | to act like the customer's server | as they were (see below) |
+| CPU and RAM caps, with `--constrain` | to act like a smaller server | as they were (see below) |
 
 Docker cannot remove a cap, so a service that had none gets this machine's whole CPU and
 RAM afterwards, which works out the same.
@@ -70,8 +70,8 @@ scenario, an incoming integration named `houston-loadtest-hook`.
 | `mixed` | reads (60%), posts (30%) or logs in and straight out again (10%) | you want a general, realistic load |
 | `journey` | logs in, lists its rooms, opens `#general`, posts, syncs; each step timed | you need to know **which part** is slow |
 | `webhook` | posts an alert through an incoming webhook houston creates | a monitoring system floods a channel |
-| `badbot` | reads 100 messages, lists users, lists channels, with no paging | a customer's script or bot hammers the server |
-| `custom` | calls the one endpoint you name with `--endpoint` | the customer has one slow API call |
+| `badbot` | reads 100 messages, lists users, lists channels, with no paging | a script or bot hammers the server |
+| `custom` | calls the one endpoint you name with `--endpoint` | one API call is slow |
 
 ---
 
@@ -79,23 +79,23 @@ scenario, an incoming integration named `houston-loadtest-hook`.
 
 ```bash
 # 20 VUs for 30 seconds
-houston loadtest --name ticket-1234 --scenario journey --vus 20 --duration 30s
+houston loadtest --name <name> --scenario journey --vus 20 --duration 30s
 
 # a pass/fail target: exit 1 when it is missed, so it works in CI
-houston loadtest --name ticket-1234 --scenario journey --slo "p95=500ms,error=1%"
+houston loadtest --name <name> --scenario journey --slo "p95=500ms,error=1%"
 
-# the customer's own slow call
-houston loadtest --name ticket-1234 --scenario custom --endpoint "GET /api/v1/channels.list?count=100"
+# one slow call
+houston loadtest --name <name> --scenario custom --endpoint "GET /api/v1/channels.list?count=100"
 
-# on the customer's hardware: 2 CPUs and 2 GB for Rocket.Chat, 1 CPU and 1 GB for MongoDB
-houston loadtest --name ticket-1234 --scenario messages --constrain "rc=2cpu/2g,mongo=1cpu/1g"
+# on smaller hardware: 2 CPUs and 2 GB for Rocket.Chat, 1 CPU and 1 GB for MongoDB
+houston loadtest --name <name> --scenario messages --constrain "rc=2cpu/2g,mongo=1cpu/1g"
 
 # a sudden burst: 10 VUs, then 100, then 10 again; says how long it took to recover
-houston loadtest --name ticket-1234 --scenario read --spike 10:100 --duration 60s
+houston loadtest --name <name> --scenario read --spike 10:100 --duration 60s
 
 # before and after a fix
-houston loadtest --name ticket-1234 --scenario journey --save before-fix
-houston loadtest --name ticket-1234 --scenario journey --compare before-fix
+houston loadtest --name <name> --scenario journey --save before-fix
+houston loadtest --name <name> --scenario journey --compare before-fix
 ```
 
 | Option | What it does | Default |
@@ -114,7 +114,7 @@ houston loadtest --name ticket-1234 --scenario journey --compare before-fix
 | `--stats` | also report each container's CPU and RAM | |
 | `--live` | stream the numbers to Grafana during the run; run `houston monitor` first | |
 | `--save NAME`, `--compare NAME` | keep this run under a name; compare a later run with it | |
-| `--report`, `--report-path` | also write a Markdown report to attach to a ticket | |
+| `--report`, `--report-path` | also write a Markdown report to share or attach to an issue | |
 | `--json` | print the result as JSON, for scripts | |
 
 **`--slo`** is a list of rules joined by commas, such as `p95=500ms,error=1%,rps=100`.
@@ -132,7 +132,7 @@ The `journey` example above, on Rocket.Chat 8.9.1 on a 4-CPU test machine (k6's 
 progress lines left out):
 
 ```text
-Load test: journey @ 20 VUs for 30s as 5 seeded users -> http://rocketchat:3000 (via k6 on 'ticket-1234''s network)
+Load test: journey @ 20 VUs for 30s as 5 seeded users -> http://rocketchat:3000 (via k6 on '<name>''s network)
 
 +- loadtest journey (20 VUs / 30s, 5 users) --------------+
 |  throughput  209.4 req/s   (6340 requests)              |
@@ -193,8 +193,8 @@ Verdict:
 loads in between to narrow it down.
 
 ```bash
-houston capacity --name ticket-1234
-houston capacity --name ticket-1234 --slo "p95=300ms,error=1%" --constrain "rc=2cpu/2g" --max 160 --report
+houston capacity --name <name>
+houston capacity --name <name> --slo "p95=300ms,error=1%" --constrain "rc=2cpu/2g" --max 160 --report
 ```
 
 The first example, on the same machine (k6's progress lines left out):
@@ -229,7 +229,7 @@ breached; raise --max to push further)`.
 
 **The number is VUs, not people.** A VU sends requests without a pause, so it is far more
 traffic than one person. Use the number to compare: two versions, 2 CPUs against 4, before
-and after a fix. It does not say how many people the customer's server can take.
+and after a fix. It does not say how many people a production server can take.
 
 ---
 
@@ -249,9 +249,9 @@ compare, and the report are in the terminal only.
 - **Docker only.** On Kubernetes the load would pass through one `kubectl port-forward`,
   which gives out long before Rocket.Chat does, so houston refuses. Reproduce on a Docker
   workspace with the same version.
-- **The numbers are this machine's**, not the customer's server. `--constrain` brings the
+- **The numbers are this machine's**, not a production server's. `--constrain` brings the
   CPU and RAM closer; disks, network and the amount of data still differ.
-- **A customer's amount of data:** `houston seed --scale` fills MongoDB in bulk
+- **A production-sized amount of data:** `houston seed --scale` fills MongoDB in bulk
   ([Sample data](guide.md#sample-data)). Those users cannot log in, so also run a plain
   `houston seed` for the VUs.
 - **`journey` with many VUs:** each VU logs in for itself, and Rocket.Chat keeps 50

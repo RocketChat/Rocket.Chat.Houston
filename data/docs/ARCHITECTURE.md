@@ -7,14 +7,14 @@ writing a preset.
 
 ## What houston is
 
-houston reproduces a customer's Rocket.Chat issue on their exact version, in minutes. One
-command boots a version-matched Rocket.Chat with a compatible MongoDB, optional backing
-services (LDAP, SAML/OIDC, email, S3, multi-instance) and sample data, and one more removes
-all of it. The Rocket.Chat support team maintains it.
+houston runs any Rocket.Chat version in minutes. One command boots a version-matched
+Rocket.Chat with a compatible MongoDB, optional backing services (LDAP, SAML/OIDC, email, S3,
+multi-instance) and sample data, and one more removes all of it. The Rocket.Chat support team
+maintains it.
 
 ```
-houston up --version 8.5.1 --name TICKET-1234 --wait
-houston down --name TICKET-1234 --volumes
+houston up --version 8.5.1 --name <name> --wait
+houston down --name <name> --volumes
 ```
 
 It is TypeScript on Node.js 24.10 or newer. `bin/houston` is a POSIX `sh` script that `exec`s
@@ -27,7 +27,7 @@ in `lib/config.ts`.
 ## The shape of it
 
 **Two front-ends over one service layer.** `houston <cmd>` is the terminal. `houston serve`
-is a browser GUI a support engineer can use without a shell, with named accounts, roles and
+is a browser GUI anyone can use without a shell, with named accounts, roles and
 an audit trail.
 
 ```
@@ -210,7 +210,7 @@ progress. `PHASES` is closed by the compiler, because `Event.phase` is typed `Em
 a laptop already running other stacks. When memory runs out the kernel picks its own victim,
 and a create that cannot finish leaves a half-made workspace behind.
 
-**Everything binds loopback unless told otherwise.** Reproductions ship weak fixed credentials
+**Everything binds loopback unless told otherwise.** Workspaces ship weak fixed credentials
 (`admin` / `admin123`), so everything binds `DEFAULT_BIND_HOST` (`127.0.0.1`) unless opted out
 with `--bind`, `HOUSTON_BIND_HOST` or `config set bind_host`. A workspace reachable beyond
 loopback gets a generated admin password instead, when it is made: a rebuild keeps the one
@@ -237,7 +237,7 @@ through stdin. External or ambiguous databases are refused. Operations that need
 supported" alone leaves the user to find what the author already knew.
 
 **The cloud is two verbs at two lifetimes.** `cluster create` runs once per team, takes about
-20 minutes and bills by the hour from minute one. `up` runs once per ticket, takes minutes
+20 minutes and bills by the hour from minute one. `up` runs once per workspace, takes minutes
 and is free. **`up` can never create a cloud cluster**, and that is structural: `planCluster()`
 in `core/kube/context.ts` adopts an explicitly named context and never provisions one, and
 `core/kube/cluster.ts` creates only houston's own local cluster. Its `deleteCluster` takes no
@@ -379,7 +379,7 @@ both read the `dual-v1` marker and take the same `flock(2)` locks.
 
 ## The rule behind most of the rules
 
-A support tool's worst failure is not crashing. It is **answering confidently and wrongly**:
+houston's worst failure is not crashing. It is **answering confidently and wrongly**:
 reporting zero volumes for a cluster it could not read, certifying a URL served by something
 else, saying a certificate failed when it had not arrived yet, or telling somebody a cluster
 costs nothing because the pointer file was lost. Most of this document applies that idea in

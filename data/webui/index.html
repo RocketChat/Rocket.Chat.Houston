@@ -72,7 +72,7 @@
       </div>
       <div class="rail-controls">
         <button id="btn-new" class="btn solid block">+ New workspace</button>
-        <input id="filter" class="input" placeholder="Filter by ticket or version…" aria-label="Filter workspaces by name">
+        <input id="filter" class="input" placeholder="Filter by name or version…" aria-label="Filter workspaces by name">
         <div class="rail-two">
           <select id="scope-filter" class="input" aria-label="Whose workspaces" hidden>
             <option value="all">Everyone</option>
@@ -405,7 +405,7 @@
   <dialog id="import-dialog">
     <form id="import-form" method="dialog">
       <h2 id="import-title">Import settings</h2>
-      <label>Support-dump settings file (*-settings.json)
+      <label>Settings exported from another server (*-settings.json)
         <input type="file" name="file" id="import-file" accept=".json,application/json">
       </label>
       <label>Only these id prefixes (optional, comma-separated)
@@ -515,7 +515,7 @@
         <textarea name="data" rows="3" spellcheck="false"
                   placeholder='{"userId": "…", "data": {"name": "New Name"}}'></textarea></label>
       <div class="checks">
-        <label><input type="checkbox" name="pat"> Auth with a PAT, like a customer script</label>
+        <label><input type="checkbox" name="pat"> Auth with a PAT, as a script would</label>
         <label><input type="checkbox" name="two_fa"> Add the 2FA password header</label>
       </div>
       <pre id="call-out" class="log" hidden></pre>

@@ -51,7 +51,7 @@ const UI_PORT_LABEL = 'houston.io/ui-port';
 export const PRESIGNED_OVER_HTTPS =
   'presigned mode over HTTPS: the download links are http:// to MinIO on an https page, ' +
   'which browsers treat as mixed content: Chrome rewrites them to https://, which MinIO ' +
-  'does not serve, so previews and downloads break, as on a customer site with an http S3 ' +
+  'does not serve, so previews and downloads break, as on a real site with an http S3 ' +
   'endpoint. The default proxy mode works over HTTPS.';
 
 /**

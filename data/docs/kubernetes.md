@@ -1,7 +1,7 @@
 # Workspaces on Kubernetes
 
 houston can run a workspace on Kubernetes with the Rocket.Chat Helm chart, including
-microservices. Use it when a ticket is about Kubernetes, the chart or microservices; for
+microservices. Use it when you need Kubernetes, the chart or microservices; for
 everything else Docker is faster. For Amazon EKS, read [Rocket.Chat on EKS](eks.md):
 a cloud cluster costs money, and `up` never creates one.
 
@@ -29,9 +29,9 @@ houston doctor        # names the cluster it will use, and its storage, ingress,
 ## Start a workspace
 
 ```bash
-houston up --version 8.5.1 --name ticket-1234 --runtime kubernetes --wait                       # microservices
-houston up --version 8.5.1 --name ticket-1234 --runtime kubernetes --deployment monolith --wait # one Rocket.Chat pod
-houston info --name ticket-1234                                                                 # its address, cluster and namespace
+houston up --version 8.5.1 --name <name> --runtime kubernetes --wait                       # microservices
+houston up --version 8.5.1 --name <name> --runtime kubernetes --deployment monolith --wait # one Rocket.Chat pod
+houston info --name <name>                                                                 # its address, cluster and namespace
 ```
 
 | `--runtime` | `--deployment` | What you get |
@@ -88,20 +88,20 @@ in phpLDAPadmin are not kept, and Rocket.Chat's accounts stay linked (they are m
 its directory once, on its first `up` with this release. An Active Directory workspace
 (`directory=ad`) is unchanged.
 
-**Monitoring:** `houston monitor --name ticket-1234` (or `up --monitor`) installs one
+**Monitoring:** `houston monitor --name <name>` (or `up --monitor`) installs one
 shared Grafana in `houston-system`. It opens at `https://<workspace-host>/grafana/` for an
 HTTPS workspace, else `http://localhost:5050/grafana/` (`admin/admin`), or the next free
 port when another monitored workspace's forward holds 5050. That Grafana's own absolute
 links (sign-in redirects, share links) name 5050. The GUI's
 **Logs in Grafana (Loki)** link opens its logs dashboard. `houston monitor --name
-ticket-1234 --off` detaches it.
+<name> --off` detaches it.
 
 ## HTTPS on a cluster
 
 ```bash
-houston up --version 8.5.1 --name ticket-1234 --runtime kubernetes \
-  --domain t1234.example.com --email you@example.com --wait
-houston tls-status --name ticket-1234
+houston up --version 8.5.1 --name <name> --runtime kubernetes \
+  --domain rc.example.com --email you@example.com --wait
+houston tls-status --name <name>
 ```
 
 - Point the name at the cluster's ingress **before** `up`: Let's Encrypt checks it from
@@ -116,8 +116,8 @@ houston tls-status --name ticket-1234
 
 ```bash
 export KUBECONFIG="${HOUSTON_HOME:-$HOME/.houston}/clients/kubernetes/config"   # only for houston's kind cluster
-kubectl -n houston-ticket-1234 get pods
-kubectl -n houston-ticket-1234 describe certificate ticket-1234-tls
+kubectl -n houston-<name> get pods
+kubectl -n houston-<name> describe certificate <name>-tls
 ```
 
 With your own cluster, your usual `kubectl` works. The GUI's workspace page lists the
@@ -126,7 +126,7 @@ pods and why any cannot start.
 ## Removing it
 
 ```bash
-houston down --name ticket-1234 --volumes     # the namespace and its data
+houston down --name <name> --volumes          # the namespace and its data
 houston prune                                 # also houston's own kind cluster, once it is empty
 houston prune --orphans                       # namespaces houston owns that no record lists
 ```

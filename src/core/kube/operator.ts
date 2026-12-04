@@ -59,7 +59,7 @@ export const OPERATOR_CHART = `${OPERATOR_REPO}/mongodb-kubernetes`;
 /**
  * The oldest MongoDB the operator will manage. Below this houston falls back to the
  * hand-written StatefulSet, which is why that code stays: houston pairs twelve MongoDB
- * versions because "the customer's exact version" is the product's promise, and the
+ * versions because "the exact version" is the product's promise, and the
  * operator's window does not reach the old half.
  *
  * 6.0 was a guess, and this is what came of checking it: the operator's own documentation

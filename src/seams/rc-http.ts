@@ -154,8 +154,8 @@ function withParams(url: string, params: RequestOptions['params']): string {
   // `URLSearchParams`, NOT `encodeURIComponent`, and that is a decision to match the
   // established client rather than a convenience. Its query is form encoding: a space
   // becomes `+`. `encodeURIComponent` makes it `%20`. The two are interchangeable to a
-  // well-behaved server and this tool exists to reproduce customers' servers, so the
-  // established spelling wins. Measured: the established client gives `q=a+b%26c`, and so
+  // well-behaved server, but houston talks to every Rocket.Chat version, old ones included,
+  // so the established spelling wins. Measured: the established client gives `q=a+b%26c`, and so
   // does this.
   //
   // Appended to whatever is already there rather than replacing it -- `settingIds` writes

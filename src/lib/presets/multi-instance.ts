@@ -93,8 +93,8 @@ export function build(params: Params): Preset {
     ...emptyPreset('multi-instance'),
     description:
       `${String(instances)} Rocket.Chat instances behind Traefik, sharing one Mongo ` +
-      'replica set and NATS. Reproduce horizontal-scaling / real-time-across-' +
-      'instances tickets.',
+      'replica set and NATS. Try horizontal scaling and real-time updates across ' +
+      'instances.',
     env: {}, // per-instance env (TRANSPORTER) is added by compose.build
     services,
     dependsOn: ['nats'], // every instance also depends on mongo (added by compose)

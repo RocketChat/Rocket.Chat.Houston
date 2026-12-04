@@ -836,7 +836,7 @@ function setupStepOne(step, foot) {
       ctx.el("div", { class: "ways" },
         ctx.el("div", { class: "way" }, ctx.el("h4", {}, "Company SSO ", ctx.el("span", { class: "tag" }, "Recommended")),
           ctx.el("p", {}, "Set up a profile once; sign in again when it expires."),
-          cmdBox("aws configure sso --profile support-eks\naws sso login --profile support-eks\nAWS_PROFILE=support-eks houston serve")),
+          cmdBox("aws configure sso --profile houston-eks\naws sso login --profile houston-eks\nAWS_PROFILE=houston-eks houston serve")),
         ctx.el("div", { class: "way" }, ctx.el("h4", {}, "Server role"),
           ctx.el("p", {}, "For a shared server: attach an instance, container or workload role with the EKS permissions. Nothing to sign in to.")),
         ctx.el("details", { class: "way" }, ctx.el("summary", {}, "Access keys"),

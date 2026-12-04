@@ -221,7 +221,7 @@ not test 1, is the SIP path towards a user).
 In the workspace folder, `~/.houston/repros/<name>/` (or under `HOUSTON_HOME`). Edits are kept
 across `up --force`, stop/start, upgrade and backups (`restore --new` brings them back);
 `houston info` lists the files you changed; delete a file and run `up --force` for the original.
-To try a customer's setup, paste their dialplan into the matching file and apply it.
+To try another setup, paste its dialplan into the matching file and apply it.
 
 | File | What it holds | Apply a change with |
 |---|---|---|

@@ -252,7 +252,7 @@ export function mongoNote(best: string, compatible: string[], tag: string): stri
   if (compatible.length > 1) {
     note +=
       ` (took the NEWEST, ${best}; the oldest supported is ` +
-      `${lowestOf(compatible) ?? ''} — \`--mongo <tag>\` to pin the customer's)`;
+      `${lowestOf(compatible) ?? ''} — \`--mongo <tag>\` to pin another one)`;
   }
   if (tag !== best) {
     // Said out loud in `houston versions <x>`: the pairing on screen is then

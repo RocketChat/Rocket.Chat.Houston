@@ -478,7 +478,7 @@ export async function rerenderRelease(namespace: string, context: string): Promi
  *
  * First, the chart version IS pinned. The guide's own note says its command "does not pin a
  * chart version, so it installs the latest Rocket.Chat Helm chart" -- which for a tool whose
- * entire purpose is reproducing a customer's exact version would quietly deploy different
+ * entire purpose is running an exact version would quietly deploy different
  * software than the one asked for.
  *
  * Second, the release's own values are carried over rather than a values file being
