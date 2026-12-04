@@ -185,7 +185,9 @@ const ROOT = path.resolve(__dirname, '..');
 // mixed logging out, spike and ramp starting VUs, the journey warning, the --spike base); and
 // 10 from a Ctrl-C putting back what a load test changed (the unwind, the settings calls, both
 // samplers, the cap rollback) and leftover notes undone newest first.
-const FLOOR = 4901;
+// Plus 2 for releases from CI: the version quotes `yarn version-packages` moves (and the prose
+// it leaves), and its list held to every tracked file that quotes the running version.
+const FLOOR = 4903;
 
 /** Every authored construct that removes a test from a run or inverts what it asserts. */
 const SKIP_CONSTRUCTS = [
