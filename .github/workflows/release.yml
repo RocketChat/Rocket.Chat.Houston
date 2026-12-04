@@ -1,0 +1,70 @@
+name: release
+
+# Every push to main runs the full CI gate, then changesets. With changesets pending, it opens
+# or updates one release pull request that moves the version. Merging that pull request leaves
+# nothing pending, so the run on that push publishes the version, tags it and writes the GitHub
+# Release. CONTRIBUTING's "Releasing" says how to use it.
+on:
+  push:
+    branches: [main]
+
+# One release run at a time, and never cancelled: a publish stopped half way leaves npm, the
+# tag and the GitHub Release out of step.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  gate:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    needs: gate
+    # A fork's main has no npm package and no trusted publisher; it only runs the gate.
+    if: github.repository == 'RocketChat/Rocket.Chat.Houston'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the release branch, the tag and the GitHub Release
+      pull-requests: write # the release pull request
+      id-token: write # npm trusted publishing: no npm token exists anywhere
+      actions: write # start CI on the release pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The changelog links each entry to its pull request, found from the commit that added the changeset.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      # `changeset publish` runs `npm publish`, and npm publishes with trusted publishing from 11.5.1.
+      - run: npm install -g npm@11
+      - run: npm install -g corepack && corepack enable
+      - run: yarn install --immutable
+      # The release pull request's title and commit say the version, as every release commit has.
+      - id: next
+        run: |
+          yarn changeset status --output="$RUNNER_TEMP/status.json"
+          echo "version=$(node -p "require('$RUNNER_TEMP/status.json').releases[0]?.newVersion ?? ''")" >> "$GITHUB_OUTPUT"
+      - id: changesets
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+        with:
+          version: yarn version-packages
+          publish: yarn changeset publish
+          title: Release houston ${{ steps.next.outputs.version }}; v${{ steps.next.outputs.version }}
+          commit: Release houston ${{ steps.next.outputs.version }}; v${{ steps.next.outputs.version }}
+        env:
+          # The changelog asks GitHub which pull request and author each changeset came from.
+          GITHUB_TOKEN: ${{ github.token }}
+      # A pull request a workflow opens starts no workflow, so the checks the ruleset requires would
+      # never report. A dispatch is the exception: CI runs on the release branch's head commit,
+      # under the same job names, and the pull request shows them.
+      - if: steps.changesets.outputs.hasChangesets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref changeset-release/main
