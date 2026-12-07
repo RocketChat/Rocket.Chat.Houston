@@ -369,8 +369,10 @@ describe('applying an env change', () => {
     }));
     jest.doMock('../../src/core/runner/engine', () => ({
       ...jest.requireActual('../../src/core/runner/engine'),
+      // Every call: each Rocket.Chat service is recreated by one of its own.
       up: async (n: string, options: { pull?: boolean; forceRecreate?: string }) => {
-        captured['up'] = [n, options.pull, options.forceRecreate];
+        const seen = (captured['up'] as unknown[] | undefined) ?? [n, options.pull];
+        captured['up'] = [...seen, options.forceRecreate];
         order.push('up');
         return 0;
       },
@@ -529,6 +531,8 @@ describe('applying an env change', () => {
   ];
 
   it('matches earlier releases for every path, byte for byte on the written document', async () => {
+    // One departure, in `up`: earlier releases recreated only the first Rocket.Chat service
+    // and left `rocketchat-2` on the old environment, so the recorded runs name both now.
     expect(RECORDED.runs).toHaveLength(CASES.length);
     for (const [index, testCase] of CASES.entries()) {
       const recorded = RECORDED.runs[index] as Captured & { error: unknown };
@@ -540,6 +544,29 @@ describe('applying an env change', () => {
       expect(mine.up).toEqual(recorded.up);
       expect(mine.events).toEqual(recorded.events);
     }
+  });
+
+  it('recreates every instance of a multi-instance workspace, not only the first', async () => {
+    // Only `rocketchat-1` was recreated, so `rocketchat-2..N` kept serving the old environment
+    // behind the load balancer while `houston env` said the change was applied.
+    const environment = { PORT: '3000' };
+    const mine = await typescriptRun({
+      name: 'e',
+      sets: { A: '1' },
+      unset: [],
+      restart: true,
+      existingEnv: null,
+      doc: {
+        services: {
+          'rocketchat-1': { environment },
+          'rocketchat-2': { environment },
+          'rocketchat-3': { environment },
+          mongodb: {},
+        },
+      },
+    });
+    expect(mine.error).toBeNull();
+    expect(mine.up).toEqual(['e', false, 'rocketchat-1', 'rocketchat-2', 'rocketchat-3']);
   });
 
   it('waits until Rocket.Chat answers before it says the restart is done', async () => {
@@ -556,7 +583,7 @@ describe('applying an env change', () => {
     expect(mine.error).toBeNull();
     expect(
       mine.order.filter((step) => !step.startsWith('event ') || step.includes('restarted')),
-    ).toEqual(['up', 'wait e', "event 'e' restarted with the new environment"]);
+    ).toEqual(['up', 'up', 'wait e', "event 'e' restarted with the new environment"]);
   });
 
   it('matches earlier releases for every shape a hand-edited extra can take', async () => {

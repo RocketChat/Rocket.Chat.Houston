@@ -48,6 +48,10 @@ houston info --name <name>                                                      
 - `--mongo-operator` runs MongoDB under the community operator, with authentication
   (MongoDB 6.0 or newer). Without it MongoDB has no authentication.
 - `--replicas` sets how many Rocket.Chat instances run.
+- `--chart-version <version>` installs that Rocket.Chat Helm chart
+  in place of the one houston picks for the version. A re-up keeps it; `upgrade` picks the
+  chart for the new version. A chart the repository does not have, or one older than
+  3.0.0, is refused; one made for a newer Rocket.Chat installs with a warning.
 - houston never changes the context your own `kubectl` uses.
 
 ## Which cluster it uses
@@ -72,7 +76,7 @@ Each refusal says why and what to do instead.
 | `seed --scale` | `houston seed --name <name>` |
 | `--preset voice --set sip_integration=on` (and `pbx=on`) | a Docker workspace; `--preset voice` alone, calls between users, works on Kubernetes |
 | `up --https` on a cluster not on this machine | `--domain`, below |
-| Rocket.Chat below 8.0.0 on an arm64 node (such as Graviton) | an amd64 node: those images are amd64 only |
+| a Rocket.Chat release with no arm64 image (below 7.13.0, 7.13.3 and later 7.13 patches, 8.1.0, 8.1.1 and 8.2.0) on an arm64 node (such as Graviton) | an amd64 node, or a release that has one (8.3.0 and every later one) |
 | Rocket.Chat below 3.7.2 | Docker: no usable Helm chart exists |
 
 `up --env` and `--setting` work on both runtimes, and a re-up, `backup` and `restore --new`

@@ -299,15 +299,22 @@ export async function projectDataVolumes(project: string): Promise<string[] | nu
 }
 
 /**
- * `serviceContainerIds` of `rocketchat`, else of `rocketchat-1`: ONE `docker compose ps -q`
- * when the first answers. This asked the first twice -- once for the length, once for the
- * value -- so every "still booting" tick of a readiness wait ran an extra docker process,
- * about a hundred over a 300 s wait.
+ * The running Rocket.Chat containers -- `rocketchat`, or EVERY `rocketchat-N` of a
+ * multi-instance workspace -- in ONE `docker compose ps`, since a readiness wait asks on every
+ * tick. Only the first instance was asked, so a stale or crash-looping `rocketchat-2` looked
+ * healthy.
  */
-async function rcContainerId(name: string): Promise<string | undefined> {
-  const first = await engine.serviceContainerIds(name, 'rocketchat');
-  const ids = first.length > 0 ? first : await engine.serviceContainerIds(name, 'rocketchat-1');
-  return ids[0];
+async function rcContainerIds(name: string): Promise<string[]> {
+  const result = await engine.compose(name, ['ps', '--format', '{{.Service}}\t{{.ID}}'], {
+    capture: true,
+  });
+  if (result.exitCode !== 0) return [];
+  const ids: string[] = [];
+  for (const line of String(result.stdout ?? '').split('\n')) {
+    const [service = '', id = ''] = line.trim().split('\t');
+    if (id !== '' && (service === 'rocketchat' || /^rocketchat-\d+$/u.test(service))) ids.push(id);
+  }
+  return ids;
 }
 
 /**
@@ -324,21 +331,37 @@ async function rcContainerId(name: string): Promise<string | undefined> {
  * one from a failed read would report every recorded variable as missing.
  */
 export async function rcContainerEnv(name: string): Promise<Record<string, string> | null> {
-  const id = await rcContainerId(name);
-  if (id === undefined) return null;
-  let rows: unknown;
+  const ids = await rcContainerIds(name);
+  if (ids.length === 0) return null;
+  let envs: unknown[];
   try {
-    const result = await docker(['inspect', '--format', '{{json .Config.Env}}', id], {
+    const result = await docker(['inspect', '--format', '{{json .Config.Env}}', ...ids], {
       capture: true,
       timeoutMs: 15_000,
     });
     if (result.exitCode !== 0) return null;
-    rows = JSON.parse(String(result.stdout ?? 'null'));
+    envs = splitTextLines(stripText(String(result.stdout ?? 'null'))).map(
+      (line) => JSON.parse(line) as unknown,
+    );
   } catch (error) {
     if (error instanceof Interrupted) throw error; // Ctrl-C or a stopped job: unwind
     return null;
   }
-  if (!Array.isArray(rows)) return null;
+  if (envs.length === 0 || !envs.every(Array.isArray)) return null;
+  const [first, ...others] = envs.map((rows) => envMap(rows as unknown[]));
+  // LIVE ONLY WHERE EVERY INSTANCE RUNS IT with that value: one instance that does not is
+  // drift, which reading the first instance alone never showed.
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(first ?? {})) {
+    if (others.every((env) => Object.hasOwn(env, key) && env[key] === value)) {
+      setItemChecked(out, key, value);
+    }
+  }
+  return out;
+}
+
+/** One container's `KEY=value` rows as a map. */
+function envMap(rows: unknown[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const row of rows) {
     const text = String(row);
@@ -471,21 +494,26 @@ export async function oneShotSetups(name: string): Promise<OneShot[]> {
 }
 
 /**
- * How many times the repro's rocketchat container has restarted -- a nonzero and
- * climbing value signals a crash-loop, usually resource pressure. 0 if unknown.
+ * How many times the repro's Rocket.Chat containers have restarted, every instance together --
+ * a nonzero and climbing value signals a crash-loop, usually resource pressure. 0 if unknown.
  */
 export async function rcRestartCount(name: string): Promise<number> {
-  const id = await rcContainerId(name);
-  if (id === undefined) return 0;
+  const ids = await rcContainerIds(name);
+  if (ids.length === 0) return 0;
   try {
     // Bounded for the same reason as composeLs: the detail panel refreshes this on a
     // timer, and "unknown" (0) is already the documented fallback.
-    const result = await docker(['inspect', '--format', '{{.RestartCount}}', id], {
+    const result = await docker(['inspect', '--format', '{{.RestartCount}}', ...ids], {
       capture: true,
       timeoutMs: 15_000,
     });
-    const count = Number.parseInt(String(result.stdout ?? '0').trim(), 10);
-    return Number.isFinite(count) ? count : 0;
+    // Every instance's, ADDED: a load test subtracts the count before from the count after,
+    // and the largest hid a restart of one instance behind earlier restarts of another.
+    const counts = String(result.stdout ?? '0')
+      .split('\n')
+      .map((line) => Number.parseInt(line.trim(), 10))
+      .filter(Number.isFinite);
+    return counts.reduce((sum, count) => sum + count, 0);
   } catch (error) {
     // Any failure to run or read the command, which an Interrupted is not: a
     // Ctrl-C in `docker inspect` during `backup`'s wait for Rocket.Chat was a restart count

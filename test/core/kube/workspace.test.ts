@@ -228,6 +228,16 @@ afterEach(() => {
   kube.run = realRun;
 });
 
+describe('the chart a create installs', () => {
+  it("is the one --chart-version pins, else houston's choice", async () => {
+    harness();
+    await create({ chartVersion: '6.26.0' });
+    expect(mocked(chart.resolveChartVersion).mock.calls.at(-1)?.[2]).toBe('6.26.0');
+    await create();
+    expect(mocked(chart.resolveChartVersion).mock.calls.at(-1)?.[2]).toBe('');
+  });
+});
+
 describe('the order a create happens in', () => {
   it('applies the RBAC before the MongoDBCommunity that needs it', async () => {
     // The RoleBinding has to exist before the StatefulSet tries to create a pod, or the pod

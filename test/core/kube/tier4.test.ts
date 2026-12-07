@@ -32,6 +32,7 @@ import { KUBERNETES } from '../../../src/core/topology';
 import {
   bestChartAtOrBelow,
   chartEnv,
+  pinnedChart,
   refuseChartOwnedEnv,
   resolveChartVersion,
   valuesFor,
@@ -709,6 +710,34 @@ describe('the chart', () => {
     // Older than EVERY chart is the other end, and it used to fall back to the NEWEST:
     // measured, RC 1.0.0 resolved to chart 7.0.2, which deploys 8.6.1.
     expect(() => bestChartAtOrBelow(INDEX, '1.0.0')).toThrow(/no chart deploys it/u);
+  });
+
+  it('installs the chart --chart-version names, and refuses one it cannot use', () => {
+    // Reproducing a deployment needs the chart it runs, not the one houston would pick,
+    // so the pin wins over houston's choice.
+    expect(pinnedChart(INDEX, '6.23.2', '7.10.0')).toBe('6.23.2');
+    // A version the repository does not have names houston's own choice, not a helm error.
+    expect(() => pinnedChart(INDEX, '6.99.0', '7.10.0')).toThrow(ValidationError);
+    expect(() => pinnedChart(INDEX, '6.99.0', '7.10.0')).toThrow(
+      /no Rocket.Chat chart 6\.99\.0.*houston would use 6\.26\.0 for Rocket\.Chat 7\.10\.0/u,
+    );
+    // The same era guard as houston's own choice: a chart older than every values key.
+    expect(() => pinnedChart(INDEX, '0.1.0', '7.10.0')).toThrow(/predates every values key/u);
+  });
+
+  it('says so when the pinned chart is made for a newer Rocket.Chat than it deploys', () => {
+    const said: Event[] = [];
+    expect(pinnedChart(INDEX, '7.0.2', '7.10.0', (event) => said.push(event))).toBe('7.0.2');
+    expect(said.map((event) => [event.level, event.message])).toEqual([
+      [
+        'warn',
+        'chart 7.0.2 is made for Rocket.Chat 8.6.1, newer than 7.10.0: it may deploy ' +
+          'services or settings that release does not have',
+      ],
+    ]);
+    said.length = 0;
+    pinnedChart(INDEX, '6.23.2', '7.10.0', (event) => said.push(event));
+    expect(said).toEqual([]); // a chart behind the app is the normal case
   });
 
   it('refuses a URL where the chart wants a bare hostname', () => {

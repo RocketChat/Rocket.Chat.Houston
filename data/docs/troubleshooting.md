@@ -82,7 +82,7 @@ Seen on Rocket.Chat 8.5.1, and the same with or without houston's edge in front:
 | kubectl works but helm says "cluster unreachable" | A stale kubeconfig. Regenerate it (k3s: `sudo cat /etc/rancher/k3s/k3s.yaml > ~/.kube/config`; kind: `kind export kubeconfig --name <cluster>`). |
 | Every volume stays `Pending` | No default StorageClass: `houston cluster prepare --context <cluster>`. |
 | A colleague gets "access denied" or `Unauthorized` | On a cluster houston built: `houston cluster share <cluster> --user <their-iam-user>`. Otherwise its owner adds an EKS access entry. |
-| "no matching manifest for linux/arm64" | Rocket.Chat below 8.0.0 is amd64 only: use an amd64 node, 8.0.0 or newer, or Docker. |
+| "no matching manifest for linux/arm64" | That Rocket.Chat release has no arm64 image (below 7.13.0, 7.13.3 and later 7.13 patches, 8.1.0, 8.1.1 and 8.2.0): use an amd64 node, a release that has one (8.3.0 and every later one), or Docker. |
 | "no chart deploys it" or "predates every values key houston sets" | Rocket.Chat below 3.7.2: use Docker. |
 | `env --set`, `seed --scale`, `loadtest` or `capacity` refuses | Docker only. The refusal names what to use instead. |
 | "was made by another houston home on this cluster", or "this houston has no record of it" | Each houston marks the namespaces it makes, and one of the same name from another machine or another user is not yours to take over or delete. Use another `--name`. If it really is this one's (made before 2.1.2, its record lost), run the `kubectl label namespace …` the message gives, then `up` again. |
@@ -148,7 +148,7 @@ houston cluster list       # EKS clusters in every enabled AWS region
 
 | You see | Do this |
 |---|---|
-| Slow on Apple Silicon | Rocket.Chat below 8 and MongoDB below 8 are amd64 only and run emulated. Everything newer runs natively. |
+| Slow on Apple Silicon | Rocket.Chat releases with no arm64 image (below 7.13.0, 7.13.3 and later 7.13 patches, 8.1.0, 8.1.1 and 8.2.0) and MongoDB below 8 run emulated; `up` says so for Rocket.Chat. Everything else runs natively. |
 | MongoDB 8 fails on Linux kernel 6.19 through 7.0.13 | [SERVER-121912](https://jira.mongodb.org/browse/SERVER-121912): use an engine on kernel 7.0.14 or newer (on a Mac or Windows, update Docker Desktop), or a Rocket.Chat version paired with MongoDB 7.0. `houston doctor` warns; `docker info --format '{{.KernelVersion}}'` shows the kernel. |
 | `toomanyrequests` while pulling | Docker Hub's anonymous pull limit. `docker login`, or take Rocket.Chat from GitHub's registry: `--rc-image ghcr.io/rocketchat/rocket.chat`. |
 

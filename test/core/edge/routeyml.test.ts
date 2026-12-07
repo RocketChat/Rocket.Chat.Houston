@@ -154,6 +154,13 @@ describe('a workspace route', () => {
       ).toEqual(['w']);
     },
   );
+  it('leaves the sticky cookie off for a multi-instance workspace made with sticky=off', async () => {
+    // The edge balances across the instances itself, so `--set sticky=off` reaches it too.
+    expect(await workspaceRouteYml('w', 'h.example.com', { instances: 2 })).toContain('sticky:');
+    expect(
+      await workspaceRouteYml('w', 'h.example.com', { instances: 2, sticky: false }),
+    ).not.toContain('sticky');
+  });
   it('parses as YAML whose router serves the workspace’s own service', async () => {
     // Traefik skips a file it cannot parse and says so only in its own log, so the name
     // simply never answers.

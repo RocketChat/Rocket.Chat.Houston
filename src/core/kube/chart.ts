@@ -8,7 +8,7 @@
  */
 import * as config from '../../lib/config';
 import { CreateFailedError, ValidationError } from '../../lib/errors';
-import { nullEmit, type Emit } from '../../lib/events';
+import { nullEmit, type Emit, warn } from '../../lib/events';
 import { toTextYaml } from '../../lib/format';
 import { BUILD_IMAGE } from '../../lib/versions';
 
@@ -152,6 +152,52 @@ export function bestChartAtOrBelow(entries: ChartEntry[], rcVersion: string): st
 }
 
 /**
+ * The chart `up --chart-version` names, when houston can install it.
+ *
+ * Refused when the repository has no such chart, or when it is older than every values key
+ * houston sets (`OLDEST_CHART_SERIES`), the same era guard as houston's own choice. A chart
+ * made for a NEWER Rocket.Chat than it deploys is said, not refused: a customer who moved
+ * the chart and not the image runs exactly that, and it is what they need reproduced.
+ */
+export function pinnedChart(
+  entries: ChartEntry[],
+  pinned: string,
+  rcVersion: string,
+  emit: Emit = nullEmit,
+): string {
+  const entry = entries.find((candidate) => String(candidate.version) === pinned);
+  if (entry === undefined) {
+    let ours = '';
+    try {
+      ours = `; houston would use ${bestChartAtOrBelow(entries, rcVersion)} for Rocket.Chat ${rcVersion}`;
+    } catch {
+      // No chart of its own for this version either: the refusal stands on the first half.
+    }
+    throw new ValidationError(
+      `--chart-version: there is no Rocket.Chat chart ${pinned} in ${HELM_REPO_URL}${ours}. ` +
+        "Leave --chart-version off to use houston's choice.",
+    );
+  }
+  const app = String(entry.app_version ?? '');
+  if ((versionKey(pinned)[0] ?? -1) < OLDEST_CHART_SERIES) {
+    throw new ValidationError(
+      `--chart-version ${pinned} (appVersion ${app}) predates every values key houston sets, ` +
+        `so it would install something other than Rocket.Chat ${rcVersion}. Use chart ` +
+        `${String(OLDEST_CHART_SERIES)}.0.0 or later, or the Docker runtime.`,
+    );
+  }
+  if (greater(versionKey(app), versionKey(rcVersion))) {
+    warn(
+      emit,
+      `chart ${pinned} is made for Rocket.Chat ${app}, newer than ${rcVersion}: it may deploy ` +
+        'services or settings that release does not have',
+      { phase: 'plan' },
+    );
+  }
+  return pinned;
+}
+
+/**
  * Pin a chart version for a Rocket.Chat version.
  *
  * Most Rocket.Chat releases have no chart with a matching appVersion, so an exact match
@@ -164,7 +210,8 @@ export function bestChartAtOrBelow(entries: ChartEntry[], rcVersion: string): st
  */
 export async function resolveChartVersion(
   rcVersion: string,
-  _emit: Emit = nullEmit,
+  emit: Emit = nullEmit,
+  pinned = '',
 ): Promise<string> {
   // `own: true` for the same reason as `ensureRepo`, which is what populated this index: the
   // chart index lives in houston's Helm home, and reading it touches no cluster.
@@ -184,7 +231,9 @@ export async function resolveChartVersion(
   if (!Array.isArray(entries) || entries.length === 0) {
     throw new CreateFailedError(`no versions found for the chart '${CHART}'`);
   }
-  return bestChartAtOrBelow(entries as ChartEntry[], rcVersion);
+  return pinned !== ''
+    ? pinnedChart(entries as ChartEntry[], pinned, rcVersion, emit)
+    : bestChartAtOrBelow(entries as ChartEntry[], rcVersion);
 }
 
 /**

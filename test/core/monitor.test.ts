@@ -1130,6 +1130,17 @@ describe('Grafana public URL regression: attach and detach', () => {
     };
   }
 
+  it('keeps a sticky=off workspace unsticky when monitoring rewrites its route', async () => {
+    const world = setup('docker');
+    world.m.extra.sticky = false;
+    await world.monitor.attachLocked('w');
+    expect(world.registered).toHaveBeenCalledWith(
+      'w',
+      'rc.example.test',
+      expect.objectContaining({ grafana: true, sticky: false }),
+    );
+  });
+
   it('publishes Docker Grafana, refreshes both route variants and strips old HTTPS notes', async () => {
     const world = setup('docker');
     const result = await world.monitor.attachLocked('w');

@@ -106,9 +106,23 @@ const FIELDS: readonly (readonly [keyof Preset, string])[] = [
  * see the note on `safeDump`. Everything else here is written to disk or printed to a
  * person, so for those the bytes are the contract.
  */
+/**
+ * `--set` params added since the recorded catalogue, by preset: a departure on purpose (1.x
+ * parity does not bind new work), each with its own spec. Everything else in the row stays
+ * byte-exact. 2.1.10: multi-instance `transport` and `sticky` (`multi-instance.test.ts`).
+ */
+const ADDED_PARAMS: Readonly<Record<string, readonly string[]>> = {
+  'multi-instance': ['transport', 'sticky'],
+};
+
 function expectSame(ours: Preset, expected: Record<string, unknown>): void {
+  const added = ADDED_PARAMS[ours.name] ?? [];
+  const paramsHelp = Object.fromEntries(
+    Object.entries(ours.paramsHelp).filter(([key]) => !added.includes(key)),
+  );
   for (const [key, recordedKey] of FIELDS) {
-    expect({ [String(key)]: ours[key] }).toEqual({ [String(key)]: expected[recordedKey] });
+    const value = key === 'paramsHelp' ? paramsHelp : ours[key];
+    expect({ [String(key)]: value }).toEqual({ [String(key)]: expected[recordedKey] });
   }
   const mine = ours.kubernetesManifests.map((m) => safeLoadAll(m));
   const yours = (expected.kubernetes_manifests as string[]).map((m) => safeLoadAll(m));

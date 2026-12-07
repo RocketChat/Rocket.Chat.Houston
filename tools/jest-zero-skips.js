@@ -187,7 +187,11 @@ const ROOT = path.resolve(__dirname, '..');
 // samplers, the cap rollback) and leftover notes undone newest first.
 // Plus 2 for releases from CI: the version quotes `yarn version-packages` moves (and the prose
 // it leaves), and its list held to every tracked file that quotes the running version.
-const FLOOR = 4903;
+// Plus 43 for the 2.1.10 fixes: a rebuild keeping its MongoDB, every multi-instance instance
+// (env, drift, status, restarts, transport and sticky), the measured arm64 releases, pinned
+// voice images and the Drachtio reconnect, --json on versions and capabilities, the Kubernetes
+// chart pin, the voice refusal's reason and the Grafana oplog panels.
+const FLOOR = 4946;
 
 /** Every authored construct that removes a test from a run or inverts what it asserts. */
 const SKIP_CONSTRUCTS = [

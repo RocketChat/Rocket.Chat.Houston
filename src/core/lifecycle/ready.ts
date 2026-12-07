@@ -190,6 +190,7 @@ export async function restoreRoute(meta: Metadata, emit: Emit = nullEmit): Promi
       local,
       grafana: isTruthy(extra.monitoring),
       publicPaths: publicPathsOf(extra),
+      sticky: extra.sticky !== false,
     });
     info(emit, `${host} is served by the edge again`, { phase: 'tls' });
   } catch (error) {

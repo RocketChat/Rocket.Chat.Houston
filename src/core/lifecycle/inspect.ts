@@ -173,7 +173,11 @@ export async function kubernetesState(
  * something it needs is not.
  */
 export function degradedReason(services: Record<string, string>): string {
-  for (const svc of ESSENTIAL_SERVICES) {
+  return firstNotUp(services, ESSENTIAL_SERVICES);
+}
+
+function firstNotUp(services: Record<string, string>, names: readonly string[]): string {
+  for (const svc of names) {
     const status = services[svc];
     if (status !== undefined && !status.startsWith('Up ')) {
       const first = status.split(' (')[0]?.trim().toLowerCase() || 'not running';
@@ -181,6 +185,20 @@ export function degradedReason(services: Record<string, string>): string {
     }
   }
   return '';
+}
+
+/**
+ * `degradedReason`, and every instance of a multi-instance workspace: the balancer still
+ * answers through the others, so a stopped `rocketchat-2` looked healthy. Not for the
+ * readiness gate, which asks only whether there is a database.
+ */
+export function healthGap(services: Record<string, string>): string {
+  // `Created` is an instance waiting on depends_on (rocketchat-2..N wait for rocketchat-1, which
+  // waits for MongoDB): starting, not down. Every boot read "degraded" until they ran.
+  const instances = Object.keys(services).filter(
+    (svc) => /^rocketchat-\d+$/u.test(svc) && !(services[svc] ?? '').startsWith('Created'),
+  );
+  return firstNotUp(services, [...ESSENTIAL_SERVICES, ...instances.sort()]);
 }
 
 /**
@@ -537,7 +555,7 @@ export async function rowFor(
     // the Compose side.
     degradedWhy = state === 'running' ? await forwardGap(meta) : '';
   } else {
-    degradedWhy = state === 'running' ? degradedReason(svcMap[meta.project] ?? {}) : '';
+    degradedWhy = state === 'running' ? healthGap(svcMap[meta.project] ?? {}) : '';
   }
   const degraded = degradedWhy ? 'degraded' : '';
   const runtime = topology.ofMeta(meta);

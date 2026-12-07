@@ -1058,3 +1058,47 @@ describe('readiness through the owned HTTPS origin', () => {
     ]);
   });
 });
+
+describe('the https name a restart puts back', () => {
+  it.each([
+    [{}, true],
+    [{ sticky: false }, false],
+  ])('keeps the stickiness the workspace was made with (%j)', async (made, sticky) => {
+    // `--set sticky=off` is recorded once, at create. A restart that rewrote the route
+    // without it would quietly turn the sticky cookie back on.
+    jest.resetModules();
+    const register = jest.fn(async () => false);
+    jest.doMock('../../../src/core/edge/engine', () => ({
+      ...jest.requireActual<object>('../../../src/core/edge/engine'),
+      running: async () => true,
+    }));
+    jest.doMock('../../../src/core/edge/acme', () => ({
+      ...jest.requireActual<object>('../../../src/core/edge/acme'),
+      issueLocalCert: async () => undefined,
+    }));
+    jest.doMock('../../../src/core/edge/routes', () => ({
+      ...jest.requireActual<object>('../../../src/core/edge/routes'),
+      register,
+    }));
+    try {
+      const ready = require('../../../src/core/lifecycle/ready') as typeof ReadyNS;
+      const { metadata } = require('../../../src/core/runner/record') as typeof RecordNS;
+      await ready.restoreRoute(
+        metadata({
+          name: 'w',
+          publicUrl: 'https://w.localhost',
+          extra: { tls: 'local', instances: 2, ...made },
+        }),
+      );
+      expect(register).toHaveBeenCalledWith(
+        'w',
+        'w.localhost',
+        expect.objectContaining({ instances: 2, sticky }),
+      );
+    } finally {
+      for (const module of ['edge/engine', 'edge/acme', 'edge/routes'])
+        jest.dontMock(`../../../src/core/${module}`);
+      jest.resetModules();
+    }
+  });
+});

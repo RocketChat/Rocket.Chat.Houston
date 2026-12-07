@@ -182,6 +182,22 @@ afterEach(() => {
   kube.run = realRun;
 });
 
+/** `helm repo` and `helm search` answered from an index of these charts; the rest as before. */
+function chartIndex(versions: readonly string[]): void {
+  kube.run = (argv, options) =>
+    argv[0] === 'helm' && (argv[1] === 'repo' || argv[1] === 'search')
+      ? Promise.resolve({
+          argv,
+          returncode: 0,
+          stderr: '',
+          stdout:
+            argv[1] === 'search'
+              ? JSON.stringify(versions.map((version) => ({ version, app_version: '8.5.1' })))
+              : '',
+        })
+      : realRun(argv, options);
+}
+
 describe('a Kubernetes create', () => {
   it('waits for the workspace to SERVE before it seeds it', async () => {
     // `up --seed` ran the seeder the instant helm returned -- "can't seed — repro not
@@ -489,6 +505,71 @@ describe('a Kubernetes create', () => {
     const images = mockCreated.map((options) => (options.resolved as { rcImage: string }).rcImage);
     expect(images).toEqual(['mirror.example/rocketchat', 'flag.example/rc']);
     expect((await readMeta('kmirror')).rcImage).toBe('mirror.example/rocketchat');
+  });
+
+  it('passes --chart-version to the workspace', async () => {
+    chartIndex(['6.26.0', '6.27.1']);
+    await createKubernetes(
+      createReq({
+        version: '8.5.1',
+        name: 'kchart',
+        runtime: 'kubernetes',
+        offline: true,
+        chartVersion: '6.26.0',
+      }),
+    );
+    expect(mockCreated[0]?.chartVersion).toBe('6.26.0');
+    expect((await readMeta('kchart')).extra.chart_version_pinned).toBe('6.26.0');
+    // A re-up on the same version keeps the customer's chart: re-choosing would quietly
+    // install houston's own over it.
+    const reUp = (values: Partial<ReturnType<typeof createReq>> = {}) =>
+      createKubernetes(
+        createReq({
+          version: '8.5.1',
+          name: 'kchart',
+          runtime: 'kubernetes',
+          offline: true,
+          ...values,
+        }),
+      );
+    await reUp();
+    expect(mockCreated[1]?.chartVersion).toBe('6.26.0');
+    // A typed --chart-version still wins, and is what the record keeps.
+    await reUp({ chartVersion: '6.27.1' });
+    expect(mockCreated[2]?.chartVersion).toBe('6.27.1');
+    expect((await readMeta('kchart')).extra.chart_version_pinned).toBe('6.27.1');
+  });
+
+  it('keeps the chart pin in the record when a re-up fails', async () => {
+    // The record a re-up writes before it starts had no pin, so after a helm error or a Stop
+    // the next `up` moved the live release onto houston's chart without a word.
+    chartIndex(['6.26.0']);
+    const asked = { version: '8.5.1', name: 'kpinfail', runtime: 'kubernetes', offline: true };
+    await createKubernetes(createReq({ ...asked, chartVersion: '6.26.0' }));
+    mockCreate = () => Promise.reject(new Error('the chart did not install'));
+    await expect(createKubernetes(createReq(asked))).rejects.toThrow('the chart did not install');
+    expect((await readMeta('kpinfail')).extra.chart_version_pinned).toBe('6.26.0');
+    mockCreate = null;
+    await createKubernetes(createReq(asked));
+    expect(mockCreated.at(-1)?.chartVersion).toBe('6.26.0');
+  });
+
+  it('refuses a chart the repository does not have before any cluster or record', async () => {
+    // Checked only inside the install, after the cluster step: a typo on a machine with no
+    // cluster built one and left it running, and on a re-up it left a record with no pin.
+    chartIndex(['6.26.0']);
+    const typo = { version: '8.5.1', runtime: 'kubernetes', offline: true, chartVersion: '6.99.0' };
+    await expect(createKubernetes(createReq({ ...typo, name: 'ktypo' }))).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    expect(mockCreated).toEqual([]);
+    expect(await exists('ktypo')).toBe(false);
+    await createKubernetes(createReq({ ...typo, name: 'kretypo', chartVersion: '6.26.0' }));
+    await expect(createKubernetes(createReq({ ...typo, name: 'kretypo' }))).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    expect(mockCreated).toHaveLength(1);
+    expect((await readMeta('kretypo')).extra.chart_version_pinned).toBe('6.26.0');
   });
 
   it('passes the workspace the URL it just computed', async () => {

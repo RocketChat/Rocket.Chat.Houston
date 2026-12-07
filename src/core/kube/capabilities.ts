@@ -4,11 +4,11 @@
  * Tier k2, read-only. Storage classes, API groups, nodes and the versions behind them. A
  * cluster that cannot be asked yields a refusal, never an empty list -- see `ask.ts`.
  */
-import { isAmd64Only } from '../../lib/compose';
+import { amd64OnlyRelease, isAmd64Only } from '../../lib/compose';
 import { askList, items, refused } from './ask';
 import { kube } from './exec';
 import { CONTEXT, OWNER_SELECTOR, isOurs } from './names';
-import { versionKey, type Preflight } from './tools';
+import { type Preflight } from './tools';
 
 function metadataOf(item: Record<string, unknown>): Record<string, unknown> {
   const meta = item.metadata;
@@ -152,33 +152,10 @@ export async function workspaceNamespaces(context = CONTEXT): Promise<string[] |
 }
 
 /**
- * The first Rocket.Chat release published as a MULTI-ARCHITECTURE image.
- *
- * MEASURED with `docker manifest inspect` against registry.rocket.chat: 7.8.0, 7.9.0 and
- * 7.10.0 each return a single `manifest.v2+json` -- one architecture, amd64 -- while
- * 8.0.0 and 8.5.1 return `manifest.list.v2+json` carrying amd64 and arm64.
- *
- * Recorded as a version rather than read from the registry on every create, because
- * asking would put a network call to a third-party registry -- and, with `docker
- * manifest inspect`, a Docker dependency -- inside the one runtime that is meant not to
- * need Docker at all.
- */
-export const FIRST_MULTIARCH_RC: readonly number[] = [8, 0, 0];
-
-/**
  * What Kubernetes calls the architectures houston's images are built for. Node
  * architectures come back in these terms from `.status.nodeInfo.architecture`.
  */
 export const AMD64 = 'amd64';
-
-function atLeast(left: readonly number[], right: readonly number[]): boolean {
-  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
-    const a = left[index] ?? 0;
-    const b = right[index] ?? 0;
-    if (a !== b) return a > b;
-  }
-  return true;
-}
 
 /**
  * Why this cluster's nodes cannot run this Rocket.Chat image, or ''.
@@ -206,20 +183,15 @@ export function architectureBlocker(pre: Preflight, rcVersion: string, rcImage =
       'or use the build without -fips.'
     );
   }
-  const key = versionKey(rcVersion);
-  // A VERSION THIS CANNOT READ MUST NOT BECOME A REFUSAL. `versionKey` answers [-1] for
-  // anything non-numeric, which sorts BELOW every real release -- so a version it could
-  // not parse would read as "older than 8.0.0" and block a create that is very likely
-  // fine. The direction of the mistake is the one this module exists to prevent: "I
-  // could not tell" turning into "no".
-  if (key.length === 0 || (key[0] as number) < 0 || atLeast(key, FIRST_MULTIARCH_RC)) return '';
-  if (pre.architectures.includes(AMD64)) return '';
+  // The measured releases, not a cut-off: 8.1.0-8.2.0 have no arm64 image and 7.13.0-7.13.2
+  // do. A version it cannot read is not one -- "I could not tell" must not turn into "no".
+  if (!amd64OnlyRelease(rcVersion) || pre.architectures.includes(AMD64)) return '';
   const shape = [...pre.architectures].sort().join(', ');
   return (
     `Rocket.Chat ${rcVersion} is published for ${AMD64} only, and every node in this ` +
     `cluster is ${shape}. The workspace would install and then fail to pull with 'no ` +
-    `matching manifest'. Add an ${AMD64} node group, or use Rocket.Chat ` +
-    `${FIRST_MULTIARCH_RC.join('.')} or newer, or reproduce this version on the Docker ` +
+    `matching manifest'. Add an ${AMD64} node group, or use a release with an arm64 ` +
+    'image (8.3.0 and every later one has it), or reproduce this version on the Docker ' +
     `runtime — which pins \`platform: linux/${AMD64}\` and runs it under emulation, ` +
     'something a Kubernetes node cannot do.'
   );

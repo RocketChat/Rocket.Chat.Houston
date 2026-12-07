@@ -19,10 +19,14 @@
  *
  * Parameters (via `--set`):
  *   instances   number of Rocket.Chat instances to run (default 2, clamped 2..5).
+ *   transport   nats (default) or none: none runs no NATS and sets no TRANSPORTER, the
+ *               cluster a customer runs when they never added NATS.
+ *   sticky      on (default) or off: off drops the load balancer's sticky cookie, here and
+ *               on the HTTPS edge (recorded as `extra.sticky`, read where the route is written).
  */
 import { TRAEFIK_TAG } from '../config';
 import { guide } from './guides';
-import { intParam } from './common';
+import { choiceParam, intParam } from './common';
 import { type Params, register } from './registry';
 import { emptyPreset, type Preset } from './types';
 
@@ -30,13 +34,16 @@ import { emptyPreset, type Preset } from './types';
 // `docker manifest inspect` before release, as with the Mongo images). Traefik is
 // `config.TRAEFIK_TAG`, shared with the HTTPS edge.
 const NATS_TAG = '2.11-alpine';
+// Measured on 8.5.1, licensed: no message reached the other instance live, at start or 5 minutes on.
+const NO_TRANSPORTER =
+  'With transport=none, Rocket.Chat falls back to its own TCP transporter with discovery off: even with a license, a message posted on one instance shows on the others only after a reload. That is the symptom of a cluster that never added NATS.';
 
 /**
  * Traefik file-provider config: one load-balancer service fronting the N instances, with
- * a sticky cookie so a client's websocket (DDP) stays pinned to one instance instead of
- * being bounced mid-session.
+ * a sticky cookie (unless `sticky=off`) so a client's websocket (DDP) stays pinned to one
+ * instance instead of being bounced mid-session.
  */
-function dynamicConfig(n: number): string {
+function dynamicConfig(n: number, sticky: boolean): string {
   const servers: string[] = [];
   for (let i = 1; i <= n; i += 1)
     servers.push(`          - url: "http://rocketchat-${String(i)}:3000"`);
@@ -56,9 +63,7 @@ function dynamicConfig(n: number): string {
     '          path: /api/info\n' +
     '          interval: "10s"\n' +
     '          timeout: "5s"\n' +
-    '        sticky:\n' +
-    '          cookie:\n' +
-    '            name: rc_lb\n' +
+    (sticky ? '        sticky:\n          cookie:\n            name: rc_lb\n' : '') +
     '        servers:\n' +
     `${servers.join('\n')}\n`
   );
@@ -66,14 +71,21 @@ function dynamicConfig(n: number): string {
 
 export function build(params: Params): Preset {
   const instances = Math.max(2, Math.min(5, intParam(params, 'instances', 2)));
+  const nats = choiceParam(params, 'transport', ['nats', 'none']) === 'nats';
+  const sticky = choiceParam(params, 'sticky', ['on', 'off']) === 'on';
 
   const services: Record<string, Record<string, unknown>> = {
-    // Inter-instance message broker (presence, notifications, streaming).
-    nats: {
-      image: `docker.io/nats:${NATS_TAG}`,
-      restart: 'unless-stopped',
-      command: ['--http_port', '8222'],
-    },
+    // Inter-instance message broker (presence, notifications, streaming). compose.build
+    // sets TRANSPORTER only when this service is here.
+    ...(nats
+      ? {
+          nats: {
+            image: `docker.io/nats:${NATS_TAG}`,
+            restart: 'unless-stopped',
+            command: ['--http_port', '8222'],
+          },
+        }
+      : {}),
     // Reverse proxy / load balancer. File provider reads the generated dynamic.yml
     // (mounted below); compose.build injects the published host port as `<host>:80` via
     // entry_service.
@@ -93,26 +105,35 @@ export function build(params: Params): Preset {
     ...emptyPreset('multi-instance'),
     description:
       `${String(instances)} Rocket.Chat instances behind Traefik, sharing one Mongo ` +
-      'replica set and NATS. Try horizontal scaling and real-time updates across ' +
-      'instances.',
+      `replica set${nats ? ' and NATS' : ' with no transporter between them'}. Try horizontal ` +
+      'scaling and real-time updates across instances.',
     env: {}, // per-instance env (TRANSPORTER) is added by compose.build
     services,
-    dependsOn: ['nats'], // every instance also depends on mongo (added by compose)
+    dependsOn: nats ? ['nats'] : [], // every instance also depends on mongo (added by compose)
     instances, // tells compose.build to clone rocketchat-1..N
     entryService: 'traefik', // tells compose.build to hand the host port to Traefik
     requiresLicense: false,
     source: 'built-in (dynamic)',
-    files: [['traefik/dynamic.yml', dynamicConfig(instances)]],
-    paramsHelp: { instances: 'number of Rocket.Chat instances (default 2, max 5)' },
+    // Only when off, so a workspace made before the option records exactly what it did.
+    extra: sticky ? {} : { sticky: false },
+    files: [['traefik/dynamic.yml', dynamicConfig(instances, sticky)]],
+    paramsHelp: {
+      instances: 'number of Rocket.Chat instances (default 2, max 5)',
+      transport:
+        'nats (default) or none: none runs the instances with no NATS between them, as a cluster that never added it',
+      sticky:
+        "on (default) or off: off drops the load balancer's sticky cookie, so a browser's requests spread across the instances",
+    },
     guides: [
       guide('multi-instance', {
-        summary: `${String(instances)} Rocket.Chat instances behind one load balancer, with NATS between them.`,
+        summary: `${String(instances)} Rocket.Chat instances behind one load balancer, ${nats ? 'with NATS between them' : 'with no transporter between them'}.`,
         steps: [
           'Verify the mesh, every connected instance, in a shell on the machine running houston: houston api --name <name> GET /api/v1/instances.get (one a restart replaced stays listed a while).',
           'Open two instance URLs (listed above) in separate browsers and post in one.',
         ],
         know: [
           'Cross-instance real-time needs an Enterprise license (its scalability module): without one, a message posted on one instance shows on the others only after a reload. Add one when creating (--license, or the Enterprise license field), or in Rocket.Chat under Workspace > Subscription.',
+          ...(nats ? [] : [NO_TRANSPORTER]),
         ],
       }),
     ],
@@ -123,6 +144,12 @@ export function build(params: Params): Preset {
       '  a message posted on one instance shows on the others only after a reload. Add one with',
       '  `--license` or in Rocket.Chat under Workspace > Subscription, then open two instance URLs',
       '  (shown above) in separate browsers and post in one.',
+      ...(nats
+        ? []
+        : [
+            'transport=none: Rocket.Chat falls back to its own TCP transporter with discovery off,',
+            '  so even with a license a message shows on the other instances only after a reload.',
+          ]),
     ],
   };
 }

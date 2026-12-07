@@ -93,6 +93,8 @@ export async function register(
     passthroughHttp?: string;
     grafana?: boolean;
     publicPaths?: readonly PublicPath[];
+    /** False for a multi-instance workspace made with `--set sticky=off` (`extra.sticky`). */
+    sticky?: boolean;
   } = {},
 ): Promise<boolean> {
   // A compose recreation must not race the network attach and leave this new route
@@ -110,6 +112,7 @@ async function registerLocked(
     passthroughHttp = '',
     grafana = false,
     publicPaths = [],
+    sticky = true,
   }: {
     instances?: number;
     local?: boolean;
@@ -118,6 +121,7 @@ async function registerLocked(
     passthroughHttp?: string;
     grafana?: boolean;
     publicPaths?: readonly PublicPath[];
+    sticky?: boolean;
   } = {},
 ): Promise<boolean> {
   fs.mkdirSync(paths.dynamicDir(), { recursive: true });
@@ -137,6 +141,7 @@ async function registerLocked(
       local,
       grafana,
       paths: publicPaths,
+      sticky,
       wildcardBase: covered ? (door as Edge).domain : '',
     }),
   );

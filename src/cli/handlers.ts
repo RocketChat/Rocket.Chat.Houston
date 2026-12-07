@@ -705,6 +705,7 @@ async function runUp(invocation: Invocation, io: CliIo): Promise<unknown> {
     acmeEmail: text(o.email),
     https: bool(o.https),
     ingressClass: text(o.ingress_class),
+    chartVersion: text(o.chart_version),
     env: {
       ...envvars.parseSet(strings(o.env)),
       ...stringRecord(envvars.asSetting(strings(o.setting))),

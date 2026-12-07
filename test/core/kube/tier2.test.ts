@@ -329,8 +329,13 @@ describe('the two blockers that refuse rather than warn', () => {
     // One amd64 node is enough: Kubernetes will schedule it there, and a nodeSelector
     // would trade a fast ErrImagePull for a silent Pending.
     expect(architectureBlocker({ ...pre, architectures: ['arm64', 'amd64'] }, '7.10.0')).toBe('');
-    // 8.0.0 is the first multi-arch release, measured with docker manifest inspect.
+    // Measured on Docker Hub: 8.0.x and 7.13.0-7.13.2 have arm64; 8.1.0, 8.1.1, 8.2.0 and
+    // 7.13.3 onward in 7.13 are lists holding amd64 alone.
     expect(architectureBlocker(pre, '8.0.0')).toBe('');
+    expect(architectureBlocker(pre, '7.13.1')).toBe('');
+    expect(architectureBlocker(pre, '8.1.2')).toBe('');
+    expect(architectureBlocker(pre, '8.1.0')).toContain('published for amd64 only');
+    expect(architectureBlocker(pre, '7.13.3')).toContain('published for amd64 only');
     // A FIPS CI build is amd64 only whatever its version (measured on ghcr).
     const fips = 'ghcr.io/rocketchat/rocket.chat:develop-fips';
     expect(architectureBlocker(pre, '8.10.0.dev0', fips)).toContain('FIPS build');

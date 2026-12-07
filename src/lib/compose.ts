@@ -33,6 +33,7 @@ import * as monitoring from './monitoring';
 import type { Preset } from './presets/types';
 import { toTextYaml } from './format';
 import { safeDump, type ImplicitResolver } from './yaml-dump';
+import { InvalidVersion, matches } from './version-spec';
 
 /** A compose service body. Deliberately open: presets merge arbitrary keys into it. */
 export type Service = Record<string, unknown>;
@@ -324,8 +325,9 @@ function asConditionMap(deps: unknown): Record<string, { condition: string }> {
  * Clone the rocketchat service into N instances (rocketchat-1..N).
  *
  * Instances coordinate over NATS (the moleculer transporter), matching the official
- * RocketChat/rocketchat-compose. INSTANCE_IP is intentionally left unset -- the legacy
- * DDP-mesh address is not used once NATS is the transporter.
+ * RocketChat/rocketchat-compose, when the preset runs a `nats` service; with
+ * `--set transport=none` it does not, and no TRANSPORTER is set. INSTANCE_IP is
+ * intentionally left unset -- the legacy DDP-mesh address is not used.
  *
  * The load balancer owns the workspace port (hostPort); each instance is ALSO published
  * directly on hostPort+i so you can open a specific instance in the browser (e.g. to
@@ -342,12 +344,14 @@ function instanceServices(
   n: number,
   hostPort: number,
   containerPort: number,
+  nats: boolean,
 ): Record<string, Service> {
   const out: Record<string, Service> = {};
   for (let i = 1; i <= n; i += 1) {
     const inst = clone(base);
     inst.ports = [`${hostPort + i}:${containerPort}`]; // direct access
-    (inst.environment as Record<string, string>).TRANSPORTER = 'monolith+nats://nats:4222';
+    if (nats)
+      (inst.environment as Record<string, string>).TRANSPORTER = 'monolith+nats://nats:4222';
     inst.healthcheck = clone(RC_HEALTHCHECK);
     if (i > 1) {
       const deps = asConditionMap(inst.depends_on);
@@ -493,16 +497,52 @@ export function forEngine(doc: ComposeDoc, engine: EngineShape | null): ComposeD
 /** The workspace file holding `ROCKETCHAT_LICENSE`, 0600, beside the compose document. */
 export const LICENSE_ENV_FILE = '.license.env';
 
-/** A FIPS build is published for amd64 only (measured on ghcr, 2026-10-08). */
-export function isAmd64Only(rcImage: string): boolean {
-  return /-fips(-gha-run-[0-9]+)?$/u.test(splitImage(rcImage, '')[1]);
+/**
+ * Rocket.Chat releases with no arm64 image. MEASURED on Docker Hub, which registry.rocket.chat
+ * fronts (2026-12-05): every release before 7.13.0 is one amd64 image; 7.13.3 onward in 7.13,
+ * 8.1.0, 8.1.1 and 8.2.0 are manifest lists holding amd64 alone, which an arm64 engine refuses
+ * to pull unless the platform is pinned. 7.13.0-7.13.2, 8.0.x, 8.1.2+, 8.2.1+ and 8.3.0 onward
+ * carry arm64, and later releases are assumed to.
+ */
+const AMD64_ONLY_RELEASES = ['<7.13.0', '>=7.13.3,<7.14.0', '>=8.1.0,<8.1.2', '>=8.2.0,<8.2.1'];
+
+/** Whether this release is published for amd64 only; false for anything it cannot read. */
+export function amd64OnlyRelease(version: string): boolean {
+  try {
+    return AMD64_ONLY_RELEASES.some((spec) => matches(version, spec));
+  } catch (error) {
+    if (error instanceof InvalidVersion) return false; // a pin or a refusal on a guess is worse
+    throw error;
+  }
+}
+
+/**
+ * Published for amd64 only: a FIPS build (measured on ghcr, 2026-10-08), or a release with no
+ * arm64 image (`amd64OnlyRelease`). Pinned, so an arm64 engine runs it under emulation.
+ */
+export function isAmd64Only(rcImage: string, rcVersion = ''): boolean {
+  return (
+    /-fips(-gha-run-[0-9]+)?$/u.test(splitImage(rcImage, '')[1]) || amd64OnlyRelease(rcVersion)
+  );
+}
+
+/**
+ * What an arm64 machine is told before it runs an amd64-only Rocket.Chat, or "": EMULATED, NOT
+ * REFUSED, since the document pins the platform, and that works slowly. Said, so slow reads as that.
+ */
+export function emulationNote(rcImage: string, rcVersion: string, arch = process.arch): string {
+  if (arch !== 'arm64' || !isAmd64Only(rcImage, rcVersion)) return '';
+  return (
+    `Rocket.Chat ${rcVersion} is published for amd64 only, so this arm64 machine runs it ` +
+    'under emulation: expect a slower boot and slower answers'
+  );
 }
 
 /** The Rocket.Chat service, or N clones of it behind a load balancer. */
 function rocketchatServices(n: number, official: boolean, s: Spec): Record<string, Service> {
   const rocketchat: Service = {
     image: imageRef(s.rcImage, s.rcTag),
-    ...(isAmd64Only(s.rcImage) ? { platform: 'linux/amd64' } : {}),
+    ...(isAmd64Only(s.rcImage, s.rcTag) ? { platform: 'linux/amd64' } : {}),
     restart: 'always',
     environment: rcEnvironment(s),
     // The licence from a file of its own, never in `environment`: this document is printed
@@ -527,7 +567,9 @@ function rocketchatServices(n: number, official: boolean, s: Spec): Record<strin
 
   // Single instance (the default): one `rocketchat` service, unchanged. Many instances:
   // clone it into rocketchat-1..N behind a load balancer.
-  return n === 1 ? { rocketchat } : instanceServices(rocketchat, n, s.hostPort, s.containerPort);
+  return n === 1
+    ? { rocketchat }
+    : instanceServices(rocketchat, n, s.hostPort, s.containerPort, 'nats' in s.preset.services);
 }
 
 /** Return the compose document for `spec`. */

@@ -36,7 +36,7 @@ import {
   applyMongoOverride,
   resolve,
 } from '../../lib/versions';
-import { refuseChartOwnedEnv } from '../kube/chart';
+import { ensureRepo, refuseChartOwnedEnv, resolveChartVersion } from '../kube/chart';
 import * as ownership from './ownership';
 import { refuseEnforcedBefore880 } from '../../lib/presets/e2ee';
 import { refuseVoiceBefore800 } from '../../lib/presets/voice';
@@ -300,6 +300,10 @@ export async function settleEnv(job: KubeCreate): Promise<void> {
       // back without `--monitor` lost its Grafana link -- while the stack, its Ingress and
       // the namespace label were all still there.
       if (isTruthy(previous.monitoring)) job.req.monitor = true;
+      // A PINNED CHART TOO: re-choosing would quietly install houston's chart over the
+      // customer's. A re-up is always the recorded version (`upgrade` moves it, and drops
+      // the pin), and a typed --chart-version still wins.
+      job.req.chartVersion ||= String(previous.chart_version_pinned ?? '');
     }
   }
   Object.assign(job.envOverrides, job.req.env);
@@ -576,6 +580,17 @@ export async function planClusterStep(job: KubeCreate): Promise<void> {
   }
 }
 
+/**
+ * A pinned chart, checked before a cluster is built or a record written. Reading the chart
+ * index touches no cluster, and a typo found after `ensureKubeconfig` had cost a new cluster.
+ * Its warning is left to the install, which says it once.
+ */
+async function checkTheChart(job: KubeCreate): Promise<void> {
+  if (!job.req.chartVersion) return;
+  await ensureRepo(job.emit);
+  await resolveChartVersion((job.resolved as Resolved).rcVersion, nullEmit, job.req.chartVersion);
+}
+
 /** The HTTPS name, and which of the two mechanisms will serve it. */
 export async function planTls(job: KubeCreate): Promise<void> {
   job.tlsspec = await tlsplan.resolveTls(
@@ -714,6 +729,8 @@ export async function writeProvisionalRecord(job: KubeCreate): Promise<void> {
   // In the write-ahead record too: a re-up after a killed create carries forward from it.
   if (Object.keys(job.envOverrides).length > 0) job.provisional.extra.env = job.envOverrides;
   if (job.licensed) job.provisional.extra.licensed = true;
+  // The chart pin too: a re-up that fails leaves this record, and the next `up` reads its pin.
+  if (job.req.chartVersion) job.provisional.extra.chart_version_pinned = job.req.chartVersion;
   // Still recorded while the create runs, so a create killed part-way leaves `down` able to
   // stop them.
   if (job.previous.pid !== 0) job.provisional.extra.port_forward_pid = job.previous.pid;
@@ -805,6 +822,7 @@ export async function createTheWorkspace(job: KubeCreate): Promise<void> {
     hostPort: job.hostPort,
     microservices: job.microservices,
     replicas: job.req.replicas || 1,
+    chartVersion: job.req.chartVersion,
     owner: job.req.actor,
     bindHost: job.bindHost,
     adminPassword: job.adminPassword,
@@ -923,6 +941,7 @@ export function recordTheRequest(job: KubeCreate): void {
   const meta = job.meta as Metadata;
   if (job.req.replicas > 1) meta.extra.instances = job.req.replicas;
   if (job.req.actor) meta.extra.created_by = job.req.actor;
+  if (job.req.chartVersion) meta.extra.chart_version_pinned = job.req.chartVersion;
   // Recorded so the notes can be REBUILT from the record rather than read back out of it
   // -- a dynamic scenario's prose is a function of its params, and nothing was keeping them.
   if (job.presetParams !== null) {
@@ -1060,6 +1079,7 @@ export async function createKubernetes(
     refuseVoiceBefore800(requestedPreset(job), (job.resolved as Resolved).rcVersion);
     await certifyTheDirectory(job);
     await planClusterStep(job);
+    await checkTheChart(job);
     await planTls(job);
     await planKubeTls(job);
     await writeProvisionalRecord(job);

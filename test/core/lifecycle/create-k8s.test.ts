@@ -67,7 +67,7 @@ describe('a Kubernetes create of the e2ee preset', () => {
       'voice',
       {},
       '7.13.0',
-      'the voice preset needs Rocket.Chat 8.0.0 or later; 7.13.0 has the older Team Voice Calls.',
+      'the voice preset needs Rocket.Chat 8.0.0 or later; 7.13.0 has Voice only as a beta',
     ],
   ])(
     'refuses %s %j on %s before certificates, the cluster or the record',

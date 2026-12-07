@@ -79,11 +79,21 @@ describe('the voice preset', () => {
     expect(preset.dependsOn).toEqual(['drachtio', 'freeswitch']);
   });
 
+  it('pins both images by digest, so a voice workspace runs what was tested', () => {
+    // `latest`, as Rocket.Chat's compose files have it: FreeSWITCH's moved twice after 2.1.9
+    // shipped, so every voice workspace made since ran a build nobody here had tried.
+    const services = load('voice', { sip_integration: 'on' }).services;
+    for (const name of ['drachtio', 'freeswitch']) {
+      expect(String(services[name]?.image)).toMatch(/:[\w.-]+@sha256:[0-9a-f]{64}$/u);
+    }
+  });
+
   it("runs Drachtio as rocketchat-compose's compose.drachtio.yml does", () => {
-    // Same image, command and environment; never published (docs: reachable only by
-    // Rocket.Chat and the SIP provider).
+    // The same command and environment, at a pinned image; never published (docs: reachable
+    // only by Rocket.Chat and the SIP provider).
     expect(load('voice', { sip_integration: 'on' }).services.drachtio).toEqual({
-      image: 'docker.io/drachtio/drachtio-server:latest',
+      image:
+        'docker.io/drachtio/drachtio-server:0.9.14@sha256:7410574f3f1a8a94c6b1a7ea16eafe650f0036e814f2e12dacce4626139c0ea4',
       restart: 'unless-stopped',
       expose: [9022, '5060/udp'],
       environment: {
@@ -97,11 +107,12 @@ describe('the voice preset', () => {
   });
 
   it("runs FreeSWITCH as rocketchat-compose's compose.freeswitch.yml does", () => {
-    // Same image and every variable, the compose escapes written as that file writes them, and
+    // Every variable, at a pinned image, the compose escapes written as that file writes them, and
     // the RTP range published (host = container: FreeSWITCH names its own ports in the SDP).
     // houston adds only depends_on (FreeSWITCH resolves the drachtio name once, at startup).
     expect(load('voice', { sip_integration: 'on' }).services.freeswitch).toEqual({
-      image: 'docker.io/rocketchat/freeswitch:latest',
+      image:
+        'docker.io/rocketchat/freeswitch:7cfef98cad74208dbea59fb1ec7f3d118a14773f@sha256:c7d3cbaac4935a60701920ee876db4f6674a10968834bd28847540d975f7a12b',
       restart: 'unless-stopped',
       depends_on: ['drachtio'],
       environment: {
@@ -293,11 +304,22 @@ describe("the voice preset's 2.1.3 names", () => {
 describe('the voice preset on a Rocket.Chat before 8.0.0', () => {
   const voice = load('voice');
 
-  it.each(['7.13.0', '7.10.0', '6.0.0'])('is refused on %s, naming the version it needs', (v) => {
+  it.each(['7.10.0', '6.0.0'])('is refused on %s, which has the older Team Voice Calls', (v) => {
     expect(() => refuseVoiceBefore800(voice, v)).toThrow(
       new ValidationError(
         `the voice preset needs Rocket.Chat 8.0.0 or later; ${v} has the older Team Voice Calls. ` +
           'Choose a newer version.',
+      ),
+    );
+  });
+
+  // 7.11 to 7.13 have the settings this preset writes, behind a beta switch: the reason is
+  // not "older Team Voice Calls" there (a licensed 7.13.9 lane, switch on: no call button).
+  it.each(['7.11.0', '7.13.9'])('is refused on %s, which has Voice only as a beta', (v) => {
+    expect(() => refuseVoiceBefore800(voice, v)).toThrow(
+      new ValidationError(
+        `the voice preset needs Rocket.Chat 8.0.0 or later; ${v} has Voice only as a beta, off ` +
+          'by default, which shows no call button even switched on. Choose a newer version.',
       ),
     );
   });

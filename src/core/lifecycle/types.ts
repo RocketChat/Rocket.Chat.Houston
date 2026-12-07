@@ -81,6 +81,8 @@ export interface CreateReq {
   context: string;
   /** Kubernetes only. The operator brings SCRAM auth and owns the MongoDB bootstrap. */
   mongoOperator: boolean;
+  /** Kubernetes only. The Helm chart to install in place of houston's choice; '' for that. */
+  chartVersion: string;
   https: boolean;
   domain: string;
   acmeEmail: string;
@@ -138,6 +140,7 @@ export function createReq(values: Partial<CreateReq> & Pick<CreateReq, 'version'
     replicas: 0,
     context: '',
     mongoOperator: false,
+    chartVersion: '',
     https: false,
     domain: '',
     acmeEmail: '',
