@@ -369,6 +369,10 @@ export function applyImage(doc: Bag, rcImage: string, tag: string, oplog: boolea
     const service = bagOf(services[svc]);
     services[svc] = service;
     service.image = compose.imageRef(rcImage, tag);
+    // Decided again for the release it now runs, as `compose.build` decides it: a pre-8 pin
+    // kept on 8.5.1 ran emulated for nothing, and 8.0.x -> 8.1.0 had no arm64 image to pull.
+    if (compose.isAmd64Only(rcImage, tag)) service.platform = 'linux/amd64';
+    else delete service.platform;
     if (!('environment' in service)) service.environment = {};
     const existing = service.environment;
     const env = Array.isArray(existing)
@@ -481,7 +485,7 @@ export async function pullAndRecreate({
   kubeFlag: boolean;
   meta: Metadata;
   p: Bag;
-  previous: { rcVersion: string; rcImage: string };
+  previous: { rcVersion: string; rcImage: string; chartPinned?: string };
   previousCompose: string;
   rollbackOnFailure: boolean;
   target: string;
@@ -505,6 +509,9 @@ export async function pullAndRecreate({
           if (Object.hasOwn(bagOf(meta.extra), key)) now[key] = bagOf(meta.extra)[key];
           else delete now[key];
         }
+        // `applyKubernetes` chose the chart for the new version, so an `up --chart-version`
+        // pin made for the old one no longer holds, and a re-up must not put it back.
+        delete now.chart_version_pinned;
         m.extra = now;
       });
     } else if ((await up(target)) !== 0) {
@@ -591,7 +598,7 @@ export async function beforeTheUpgrade(
   bundle: string;
   kubeFlag: boolean;
   meta: Metadata;
-  previous: { rcVersion: string; rcImage: string };
+  previous: { rcVersion: string; rcImage: string; chartPinned?: string };
   previousCompose: string;
 }> {
   const kubeFlag = (await topology.ofRepro(target)) === topology.KUBERNETES;
@@ -603,7 +610,12 @@ export async function beforeTheUpgrade(
   const previousCompose = kubeFlag
     ? ''
     : fs.readFileSync(joinPath(ws, 'docker-compose.yml'), 'utf8');
-  const previous = { rcVersion: meta.rcVersion, rcImage: meta.rcImage };
+  // The `up --chart-version` pin goes too: a failed upgrade puts back the chart it pinned.
+  const previous = {
+    rcVersion: meta.rcVersion,
+    rcImage: meta.rcImage,
+    chartPinned: String(bagOf(meta.extra).chart_version_pinned ?? ''),
+  };
 
   let bundle = '';
   if (noBackup) {
@@ -656,6 +668,8 @@ export async function runLocked(
       pct: 25,
     },
   );
+  const emulated = kubeFlag ? '' : compose.emulationNote(String(p.rc_image), String(p.to_version));
+  if (emulated !== '') info(emit, emulated, { phase: 'upgrade' });
   let doc: Bag | null = null;
   if (!kubeFlag) {
     const services = await rcServices(target);
@@ -851,7 +865,7 @@ function setLoadedItem(container: unknown, key: string, value: unknown): void {
 /** Put the old image back, then restore the pre-upgrade data. */
 export async function rollbackKubernetes(
   target: string,
-  previous: { rcVersion: string; rcImage: string },
+  previous: { rcVersion: string; rcImage: string; chartPinned?: string },
   bundle: string,
   emit: Emit,
 ): Promise<void> {
@@ -859,7 +873,8 @@ export async function rollbackKubernetes(
   const { splitImage } = await import('./kube/manifests');
   const { upgradeImage } = await import('./kube/release');
   const [context, namespace] = await kubeTarget(target);
-  const chartVersion = await resolveChartVersion(previous.rcVersion, emit);
+  const chartVersion =
+    previous.chartPinned || (await resolveChartVersion(previous.rcVersion, emit));
   const [repo, tag] = splitImage(previous.rcImage, previous.rcVersion);
   // A recorded version that parses and is below 8: an unparseable recorded version
   // is NOT treated as a pre-8 release -- that would add MONGO_OPLOG_URL to a workspace
@@ -876,6 +891,8 @@ export async function rollbackKubernetes(
   await updateMeta(target, (m) => {
     m.rcVersion = previous.rcVersion;
     m.rcImage = previous.rcImage;
+    if (previous.chartPinned)
+      m.extra = { ...bagOf(m.extra), chart_version_pinned: previous.chartPinned };
   });
   await waitAndFinalize(await readMeta(target), emit);
   if (bundle !== '') {

@@ -29,7 +29,7 @@ package's `data/docs/` (`$(npm root -g)/{{package}}/data/docs/`).
 `<n>` is the workspace's name: what you pass to `--name` when you create it, and
 `data.name` from the `up` reply when you report it (see [Naming](#naming)). Add `--json` where the
 command takes it and read the last line (see [The output contract](#the-output-contract)).
-`houston capabilities` always prints JSON and takes no `--json`.
+`houston capabilities` always prints JSON (`--json` is accepted and changes nothing).
 
 | The person asks | Run | Then |
 |---|---|---|

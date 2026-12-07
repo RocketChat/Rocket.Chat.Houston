@@ -120,8 +120,10 @@ async function updateDockerRoute(m: Metadata, grafana: boolean): Promise<void> {
     instances: typeof extra.instances === 'number' ? extra.instances : 1,
     local: extra.tls === 'local',
     grafana,
-    // Attaching or detaching monitoring rewrites the route: the preset's paths stay on it.
+    // Attaching or detaching monitoring rewrites the route: the preset's paths stay on it,
+    // and so does `--set sticky=off`.
     publicPaths: publicPathsOf(extra),
+    sticky: extra.sticky !== false,
   });
 }
 

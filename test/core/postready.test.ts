@@ -1284,6 +1284,7 @@ describe('the voice test users', () => {
         extended.push(`${id}=${ext}`);
         return Promise.resolve(true);
       },
+      setSetting: () => Promise.resolve(true),
     });
     const { said, emit } = recorder();
     expect(await postready.runPostReady(voiceMeta(true), AUTH, emit, { sleep: noSleep })).toEqual(
@@ -1291,6 +1292,63 @@ describe('the voice test users', () => {
     );
     expect(extended).toEqual(['voice-alice-id=1001', 'voice-bob-id=1002']);
     expect(said.join(' ')).toContain('voice-alice has extension 1001, voice-bob 1002');
+  });
+
+  // A new workspace's Rocket.Chat never connected to Drachtio until a restart (8.8.1, 9.0.0):
+  // it connects once, on a configure with SIP on, and any Voice setting write configures it.
+  it('with SIP writes SIP integration on again, so Rocket.Chat connects to Drachtio', async () => {
+    const writes: string[] = [];
+    const postready = withRcapi({
+      createUser: () => Promise.resolve(true),
+      getUserId: (_u: string, _a: unknown, username: string) => Promise.resolve(`${username}-id`),
+      setVoiceExtension: () => Promise.resolve(true),
+      setSetting: (_u: string, _a: unknown, _p: string, id: string, value: unknown) => {
+        writes.push(`${id}=${String(value)}`);
+        return Promise.resolve(true);
+      },
+    });
+    const { said, emit } = recorder();
+    await postready.runPostReady(voiceMeta(true), AUTH, emit, { sleep: noSleep });
+    // Only ever ON: switching it off first left SIP off when the second write never came.
+    expect(writes).toEqual(['VoIP_TeamCollab_SIP_Integration_Enabled=true']);
+    expect(said.join(' ')).not.toContain('could not write');
+  });
+
+  it('tries the write once more, then says how to recover', async () => {
+    const writes: unknown[] = [];
+    const postready = withRcapi({
+      createUser: () => Promise.resolve(true),
+      getUserId: (_u: string, _a: unknown, username: string) => Promise.resolve(`${username}-id`),
+      setVoiceExtension: () => Promise.resolve(true),
+      setSetting: (_u: string, _a: unknown, _p: string, _id: string, value: unknown) => {
+        writes.push(value);
+        return Promise.resolve(false);
+      },
+    });
+    const { said, emit } = recorder();
+    expect(await postready.runPostReady(voiceMeta(true), AUTH, emit, { sleep: noSleep })).toEqual(
+      [],
+    );
+    expect(writes).toEqual([true, true]);
+    expect(said.join(' ')).toContain('Run houston restart --name w');
+  });
+
+  it('leaves SIP alone without SIP, or when the extensions were refused', async () => {
+    const writes: string[] = [];
+    const setSetting = (_u: string, _a: unknown, _p: string, id: string) => {
+      writes.push(id);
+      return Promise.resolve(true);
+    };
+    const base = {
+      createUser: () => Promise.resolve(true),
+      getUserId: (_u: string, _a: unknown, username: string) => Promise.resolve(`${username}-id`),
+      setSetting,
+    };
+    const noSip = withRcapi({ ...base, setVoiceExtension: () => Promise.resolve(true) });
+    await noSip.runPostReady(voiceMeta(false), AUTH, recorder().emit, { sleep: noSleep });
+    const refused = withRcapi({ ...base, setVoiceExtension: () => Promise.resolve(false) });
+    await refused.runPostReady(voiceMeta(true), AUTH, recorder().emit, { sleep: noSleep });
+    expect(writes).toEqual([]);
   });
 
   it('warns, and does not fail, when Rocket.Chat refuses the extensions (no Voice licence)', async () => {

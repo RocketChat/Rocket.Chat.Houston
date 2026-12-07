@@ -561,10 +561,13 @@ export async function setEnvLocked(
   // recreate from a config hash on the container, and that was measured not to fire: an
   // apply interrupted mid-recreate left the compose file carrying a variable the
   // container did not have, and re-running `env`, `restart` and `up` all reported success
-  // without changing anything. Scoped to the one service, so Mongo and its volume are
-  // untouched — which is the reason recreating here is safe at all.
-  if ((await up(target, { pull: false, forceRecreate: rcServices[0] })) !== 0) {
-    throw new DockerError('`docker compose up` failed applying the env change');
+  // without changing anything. Scoped to Rocket.Chat, so Mongo and its volume are
+  // untouched — which is the reason recreating here is safe at all. EVERY instance: only
+  // `rocketchat-1` was, and `rocketchat-2..N` kept the old environment behind the balancer.
+  for (const service of rcServices) {
+    if ((await up(target, { pull: false, forceRecreate: service })) !== 0) {
+      throw new DockerError('`docker compose up` failed applying the env change');
+    }
   }
   // WAITED FOR, so the command returns when Rocket.Chat answers again. It returned as soon
   // as compose had recreated the container, and a `seed` typed straight after refused

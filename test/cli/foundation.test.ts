@@ -109,16 +109,16 @@ function pick(options: Record<string, unknown>, keys: string[]): Record<string, 
 }
 
 describe('the declarative command foundation', () => {
-  test('registers all 40 unique paths and all 183 logical flags from one source', () => {
+  test('registers all 40 unique paths and all 186 logical flags from one source', () => {
     const specs: readonly CommandSpec[] = COMMAND_SPECS;
     const root = buildCli({ execute: async () => null });
     const paths = specs.map((spec) => spec.path);
     expect(paths).toHaveLength(40);
     expect(new Set(paths).size).toBe(40);
-    expect(specs.reduce((total, spec) => total + spec.options.length, 0)).toBe(171);
+    expect(specs.reduce((total, spec) => total + spec.options.length, 0)).toBe(173);
     const described = describeCommands();
-    expect(described.reduce((total, command) => total + command.flags.length, 0)).toBe(183);
-    expect(described.filter((command) => command.json)).toHaveLength(13);
+    expect(described.reduce((total, command) => total + command.flags.length, 0)).toBe(186);
+    expect(described.filter((command) => command.json)).toHaveLength(14);
     expect(described.filter((command) => command.streams).map((command) => command.name)).toEqual([
       'ready',
       'up',
@@ -162,8 +162,9 @@ describe('the declarative command foundation', () => {
           expect(inverse.negate).toBe(true);
         }
       }
+      // `always` declares `--json` too, so a script that passes it everywhere gets exit 0.
       expect(command.options.some((option) => option.long === '--json')).toBe(
-        spec.json.mode === 'flag',
+        spec.json.mode !== 'none',
       );
     }
   });
@@ -258,6 +259,9 @@ describe('the declarative command foundation', () => {
       rollback: false,
       no_rollback: false,
     });
+    // `up --chart-version` (2.1.10) reaches the handler as typed; it is a version, not a number.
+    expect((await parsed('up', ['--chart-version', '6.26.0'])).chart_version).toBe('6.26.0');
+    expect((await parsed('up', [])).chart_version).toBe('');
     // A negatable pair is ONE parameter: the last spelling wins, as it did in earlier releases.
     expect((await parsed('loadtest', ['--no-diag'])).diag).toBe(false);
     expect((await parsed('loadtest', ['--diag', '--no-diag'])).diag).toBe(false);
@@ -280,6 +284,10 @@ describe('the declarative command foundation', () => {
         expect(result.calls[0]?.options.json_out).toBe(true);
         expect(result.calls[0]?.events === null).toBe(!spec.json.streams);
         expect(result.out.trim().split('\n')).toHaveLength(1);
+      } else if (spec.json.mode === 'always') {
+        // `--json` is accepted and changes nothing: scripts pass it to every command.
+        expect(result.exit).toBe(0);
+        expect(result.calls).toHaveLength(1);
       } else {
         expect(result.exit).toBe(2);
         expect(result.calls).toHaveLength(0);

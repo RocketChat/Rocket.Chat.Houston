@@ -1020,7 +1020,14 @@
     {"code":2,"stdout":"","stderr":"Usage: houston up [OPTIONS]\nTry 'houston up --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Invalid value for '--seed-history-days': 'abc' is not a valid integer.       │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
     {"code":2,"stdout":"","stderr":"Usage: houston presets [OPTIONS]\nTry 'houston presets --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --js (Possible options: --json)                              │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
     {"code":2,"stdout":"{\"contract\": 2, \"data\": null, \"error\": {\"code\": \"VALIDATION_FAILED\", \"message\": \"No such option: --bogus\"}, \"generated_at\": \"-\", \"houston_version\": \"2.1.9\", \"ok\": false, \"schema\": \"houston.error.v1\", \"warnings\": []}\n","stderr":"Usage: houston presets [OPTIONS]\nTry 'houston presets --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --bogus                                                      │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
-    {"code":2,"stdout":"{\"contract\": 2, \"data\": null, \"error\": {\"code\": \"VALIDATION_FAILED\", \"message\": \"Got unexpected extra argument(s) (stray)\"}, \"generated_at\": \"-\", \"houston_version\": \"2.1.9\", \"ok\": false, \"schema\": \"houston.error.v1\", \"warnings\": []}\n","stderr":"Usage: houston presets [OPTIONS]\nTry 'houston presets --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Got unexpected extra argument(s) (stray)                                     │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"}
+    {"code":2,"stdout":"{\"contract\": 2, \"data\": null, \"error\": {\"code\": \"VALIDATION_FAILED\", \"message\": \"Got unexpected extra argument(s) (stray)\"}, \"generated_at\": \"-\", \"houston_version\": \"2.1.9\", \"ok\": false, \"schema\": \"houston.error.v1\", \"warnings\": []}\n","stderr":"Usage: houston presets [OPTIONS]\nTry 'houston presets --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Got unexpected extra argument(s) (stray)                                     │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"","stderr":"Usage: houston versions [OPTIONS] {version}\nTry 'houston versions --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --js (Possible options: --json)                              │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"{\"contract\": 2, \"data\": null, \"error\": {\"code\": \"VALIDATION_FAILED\", \"message\": \"No such option: --bogus\"}, \"generated_at\": \"-\", \"houston_version\": \"2.1.9\", \"ok\": false, \"schema\": \"houston.error.v1\", \"warnings\": []}\n","stderr":"Usage: houston versions [OPTIONS] {version}\nTry 'houston versions --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --bogus                                                      │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"{\"contract\": 2, \"data\": null, \"error\": {\"code\": \"VALIDATION_FAILED\", \"message\": \"Got unexpected extra argument(s) (stray)\"}, \"generated_at\": \"-\", \"houston_version\": \"2.1.9\", \"ok\": false, \"schema\": \"houston.error.v1\", \"warnings\": []}\n","stderr":"Usage: houston versions [OPTIONS] {version}\nTry 'houston versions --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Got unexpected extra argument(s) (stray)                                     │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"","stderr":"Usage: houston capabilities [OPTIONS]\nTry 'houston capabilities --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --js (Possible options: --json)                              │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"","stderr":"Usage: houston up [OPTIONS]\nTry 'houston up --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --versi (Possible options: --chart-version, --verify-seed,   │\n│ --version)                                                                   │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"","stderr":"╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Option '--chart-version' requires an argument.                               │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"},
+    {"code":2,"stdout":"","stderr":"Usage: houston up [OPTIONS]\nTry 'houston up --help' for help.\n╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ No such option: --chart-versi (Possible options: --chart-version, --version) │\n╰──────────────────────────────────────────────────────────────────────────────╯\n"}
   ],
   "cases": {
     "rootShapes": {
@@ -1290,7 +1297,7 @@
       "[[\"up\",\"--version\",\"8.5.1\",\"stray\"],null]": 157,
       "[[\"up\",\"--version\"],null]": 100,
       "[[\"up\",\"-v\"],null]": 158,
-      "[[\"up\",\"--versi\"],null]": 159,
+      "[[\"up\",\"--versi\"],null]": 1025,
       "[[\"up\",\"--preset\"],null]": 160,
       "[[\"up\",\"-p\"],null]": 161,
       "[[\"up\",\"--pres\"],null]": 162,
@@ -2127,7 +2134,15 @@
       "[[\"presets\",\"--json=yes\"],null]": 224,
       "[[\"presets\",\"--js\"],null]": 1018,
       "[[\"presets\",\"--json\",\"--bogus\"],null]": 1019,
-      "[[\"presets\",\"--json\",\"stray\"],null]": 1020
+      "[[\"presets\",\"--json\",\"stray\"],null]": 1020,
+      "[[\"versions\",\"--json=yes\"],null]": 224,
+      "[[\"versions\",\"--js\"],null]": 1021,
+      "[[\"versions\",\"x\",\"--json\",\"--bogus\"],null]": 1022,
+      "[[\"versions\",\"x\",\"--json\",\"stray\"],null]": 1023,
+      "[[\"capabilities\",\"--json=1\"],null]": 224,
+      "[[\"capabilities\",\"--js\"],null]": 1024,
+      "[[\"up\",\"--chart-version\"],null]": 1026,
+      "[[\"up\",\"--chart-versi\"],null]": 1027
     },
     "narrowUsage": {
       "[[\"config-import\",\"--bogus\"],30]": 725,
@@ -3659,7 +3674,15 @@
         "[[\"presets\",\"--json=yes\"],null]": 944,
         "[[\"presets\",\"--js\"],null]": 944,
         "[[\"presets\",\"--json\",\"--bogus\"],null]": 945,
-        "[[\"presets\",\"--json\",\"stray\"],null]": 945
+        "[[\"presets\",\"--json\",\"stray\"],null]": 945,
+        "[[\"versions\",\"--json=yes\"],null]": 944,
+        "[[\"versions\",\"--js\"],null]": 944,
+        "[[\"versions\",\"x\",\"--json\",\"--bogus\"],null]": 945,
+        "[[\"versions\",\"x\",\"--json\",\"stray\"],null]": 945,
+        "[[\"capabilities\",\"--json=1\"],null]": 944,
+        "[[\"capabilities\",\"--js\"],null]": 944,
+        "[[\"up\",\"--chart-version\"],null]": 944,
+        "[[\"up\",\"--chart-versi\"],null]": 944
       },
       "mode 000": {
         "[[],null]": 0,
@@ -4634,7 +4657,15 @@
         "[[\"presets\",\"--json=yes\"],null]": 946,
         "[[\"presets\",\"--js\"],null]": 946,
         "[[\"presets\",\"--json\",\"--bogus\"],null]": 947,
-        "[[\"presets\",\"--json\",\"stray\"],null]": 947
+        "[[\"presets\",\"--json\",\"stray\"],null]": 947,
+        "[[\"versions\",\"--json=yes\"],null]": 946,
+        "[[\"versions\",\"--js\"],null]": 946,
+        "[[\"versions\",\"x\",\"--json\",\"--bogus\"],null]": 947,
+        "[[\"versions\",\"x\",\"--json\",\"stray\"],null]": 947,
+        "[[\"capabilities\",\"--json=1\"],null]": 946,
+        "[[\"capabilities\",\"--js\"],null]": 946,
+        "[[\"up\",\"--chart-version\"],null]": 946,
+        "[[\"up\",\"--chart-versi\"],null]": 946
       },
       "not UTF-8": {
         "[[],null]": 0,
@@ -5609,7 +5640,15 @@
         "[[\"presets\",\"--json=yes\"],null]": 948,
         "[[\"presets\",\"--js\"],null]": 948,
         "[[\"presets\",\"--json\",\"--bogus\"],null]": 949,
-        "[[\"presets\",\"--json\",\"stray\"],null]": 949
+        "[[\"presets\",\"--json\",\"stray\"],null]": 949,
+        "[[\"versions\",\"--json=yes\"],null]": 948,
+        "[[\"versions\",\"--js\"],null]": 948,
+        "[[\"versions\",\"x\",\"--json\",\"--bogus\"],null]": 949,
+        "[[\"versions\",\"x\",\"--json\",\"stray\"],null]": 949,
+        "[[\"capabilities\",\"--json=1\"],null]": 948,
+        "[[\"capabilities\",\"--js\"],null]": 948,
+        "[[\"up\",\"--chart-version\"],null]": 948,
+        "[[\"up\",\"--chart-versi\"],null]": 948
       }
     }
   }

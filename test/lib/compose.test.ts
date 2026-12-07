@@ -20,8 +20,10 @@ import { resolve as resolveVersion } from '../../src/lib/versions';
 import type { ComposeDoc, Service, Spec } from '../../src/lib/compose';
 import {
   HEADER,
+  amd64OnlyRelease,
   bindPorts,
   build,
+  emulationNote,
   forEngine,
   rcServiceNames,
   spec,
@@ -236,8 +238,18 @@ describe('multi-instance', () => {
   });
 
   it('points every instance at NATS as the transporter', () => {
-    const doc = build(official({ preset: preset({ instances: 2 }) }));
+    const doc = build(
+      official({ preset: preset({ instances: 2, services: { nats: { image: 'nats' } } }) }),
+    );
     expect(env(doc, 'rocketchat-1').TRANSPORTER).toBe('monolith+nats://nats:4222');
+  });
+
+  it('sets no transporter when the workspace runs no NATS', () => {
+    // `--set transport=none`: the cluster a customer runs when they never added NATS. A
+    // TRANSPORTER pointing at a NATS that is not there would fail the boot, not show that.
+    const doc = build(official({ preset: preset({ instances: 2 }) }));
+    expect(env(doc, 'rocketchat-1')).not.toHaveProperty('TRANSPORTER');
+    expect(env(doc, 'rocketchat-2')).not.toHaveProperty('TRANSPORTER');
   });
 });
 
@@ -667,6 +679,17 @@ describe('the shipped presets, built as the create path builds them', () => {
     expect(services.traefik?.ports).toEqual(['127.0.0.1:3000:80']);
   });
 
+  it('builds the shipped multi-instance preset without NATS for transport=none', () => {
+    const services = build(shipped('multi-instance', { transport: 'none' })).services;
+    expect(services).not.toHaveProperty('nats');
+    const second = services['rocketchat-2'] as {
+      environment: Record<string, string>;
+      depends_on: Record<string, unknown>;
+    };
+    expect(second.environment).not.toHaveProperty('TRANSPORTER');
+    expect(Object.keys(second.depends_on)).not.toContain('nats');
+  });
+
   it('keeps one rocketchat for the default preset, on its own port', () => {
     const services = build(shipped()).services;
     expect(services).toHaveProperty('rocketchat');
@@ -926,7 +949,14 @@ describe("the compose writer against earlier releases', byte for byte", () => {
   // differed from earlier releases' in 7 to 16 lines of every one: `PORT: "3000"` for
   // `'3000'`, the mongo init command unfolded, `1e8` quoted, `ALLOW_EMPTY_PASSWORD: "yes"`.
   // Recorded per case: the spec earlier releases built from (its preset by name), and the
-  // sha256 of each file they wrote; two cases' files are spelled out too.
+  // sha256 of each file they wrote; two cases' files are spelled out too. One departure: a
+  // pre-8 release is published for amd64 only, and its Rocket.Chat services now pin
+  // `platform: linux/amd64`; each such file, with that line taken out, hashes as recorded.
+  const asRecorded = (text: string): string =>
+    text.replace(
+      /(image: registry\.rocket\.chat\/rocketchat\/rocket\.chat:[^\n]*\n) {4}platform: linux\/amd64\n/gu,
+      '$1',
+    );
   it('writes every shipped preset as earlier releases do, and rewrites it as env --set does', () => {
     const { presets, cases, spelled_out: spelledOut } = RECORDED.shipped;
     expect(cases.length).toBeGreaterThanOrEqual(36);
@@ -953,14 +983,21 @@ describe("the compose writer against earlier releases', byte for byte", () => {
           adminPassword: raw.admin_password as string,
         }),
       );
-      const text = toYaml(built);
+      const file = toYaml(built);
+      // The departure, on every Rocket.Chat service of exactly the pre-8 cases.
+      const rcServices =
+        file.split('image: registry.rocket.chat/rocketchat/rocket.chat:').length - 1;
+      const pinnedRc =
+        (file.length - asRecorded(file).length) / '    platform: linux/amd64\n'.length;
+      expect(pinnedRc).toBe(raw.rc_tag === '6.5.3' ? rcServices : 0);
+      const text = asRecorded(file);
       expect({ name: recordedPreset, text: sha256(text) }).toEqual({
         name: recordedPreset,
         text: textSha,
       });
-      const read = safeLoadYaml(text, { timestampsAsText: true }) as ComposeDoc;
+      const read = safeLoadYaml(file, { timestampsAsText: true }) as ComposeDoc;
       ((read.services[rc] as Service).environment as Record<string, unknown>).X = '1e8';
-      const rewritten = toYaml(read);
+      const rewritten = asRecorded(toYaml(read));
       expect(sha256(rewritten)).toBe(rewrittenSha);
       written.set(`${String(raw.preset)} ${String(raw.rc_tag)} ${String(raw.monitoring)}`, [
         text,
@@ -1243,6 +1280,41 @@ describe('the Rocket.Chat image reference', () => {
     expect('platform' in service('ghcr.io/rocketchat/rocket.chat:develop')).toBe(false);
     expect('platform' in service('registry.rocket.chat/rocketchat/rocket.chat')).toBe(false);
   });
+
+  it('pins a release published for amd64 only, so an arm64 engine emulates it', () => {
+    // 8.1.0's manifest list holds amd64 alone: without the pin an Apple-silicon Docker
+    // refuses the pull with "no matching manifest for linux/arm64".
+    const platform = (rcTag: string) =>
+      (build(official({ rcTag })).services.rocketchat as Record<string, unknown>).platform;
+    expect(platform('8.1.0')).toBe('linux/amd64');
+    expect(platform('7.13.3')).toBe('linux/amd64');
+    expect(platform('8.1.2')).toBeUndefined();
+    expect(platform('7.13.1')).toBeUndefined();
+  });
+});
+
+describe('the releases published for amd64 only', () => {
+  it('are the ones measured on Docker Hub, and every later release has arm64', () => {
+    // A single 8.0.0 cut-off let 8.1.0-8.2.0 through to a failed pull on arm64 (manifest
+    // lists holding amd64 alone) and refused 7.13.0-7.13.2, which have an arm64 image.
+    const amd64Only = ['6.5.0', '7.10.0', '7.12.4', '7.13.3', '7.13.9', '8.1.0', '8.1.1', '8.2.0'];
+    const both = [
+      '7.13.0',
+      '7.13.2',
+      '8.0.0',
+      '8.0.8',
+      '8.1.2',
+      '8.2.1',
+      '8.3.0',
+      '9.1.0',
+      '10.0.0',
+    ];
+    expect(amd64Only.filter((version) => !amd64OnlyRelease(version))).toEqual([]);
+    expect(both.filter(amd64OnlyRelease)).toEqual([]);
+    // A version this cannot read is not one: a refusal or a pin on a guess is the mistake.
+    expect(amd64OnlyRelease('latest')).toBe(false);
+    expect(amd64OnlyRelease('pr-42617')).toBe(false);
+  });
 });
 
 describe('the document as the engine needs it', () => {
@@ -1327,5 +1399,18 @@ describe("the official MongoDB's replica-set initiation", () => {
     expect((service.environment as Record<string, unknown>).MONGO_URI).toBe(
       'mongodb://mongodb:27017/?directConnection=true',
     );
+  });
+});
+
+describe('the emulation note', () => {
+  it('is said on arm64 only, for a release published for amd64 only', () => {
+    // One sentence for create and upgrade, so an upgrade onto such a release says it too.
+    const rc = 'registry.rocket.chat/rocketchat/rocket.chat';
+    expect(emulationNote(rc, '7.6.2', 'arm64')).toBe(
+      'Rocket.Chat 7.6.2 is published for amd64 only, so this arm64 machine runs it under ' +
+        'emulation: expect a slower boot and slower answers',
+    );
+    expect(emulationNote(rc, '8.5.1', 'arm64')).toBe('');
+    expect(emulationNote(rc, '7.6.2', 'x64')).toBe('');
   });
 });

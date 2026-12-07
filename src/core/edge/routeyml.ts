@@ -48,12 +48,15 @@ export async function workspaceRouteYml(
     local = false,
     grafana = false,
     paths = [],
+    sticky = true,
   }: {
     instances?: number;
     wildcardBase?: string;
     local?: boolean;
     grafana?: boolean;
     paths?: readonly PublicPath[];
+    /** False for a multi-instance workspace made with `--set sticky=off`. */
+    sticky?: boolean;
   } = {},
 ): Promise<string> {
   const backends: string[] = [];
@@ -70,6 +73,7 @@ export async function workspaceRouteYml(
     ]);
   }
   return routeYml(name, host, backends, {
+    sticky,
     local,
     wildcard: wildcardBase !== '' ? `*.${wildcardBase}` : '',
     grafanaBackend: grafana ? `http://${await backendContainer(name, 'grafana')}:3000` : '',

@@ -359,6 +359,27 @@ describe('the image rewrite', () => {
   });
 });
 
+describe('the amd64 platform line', () => {
+  it('is set or dropped for the release an upgrade moves to', () => {
+    // Decided only when compose built the file: a pre-8 workspace upgraded to 8.5.1 kept its
+    // pin and ran emulated, and 8.0.x -> 8.1.0 had no arm64 image to pull.
+    const { applyImage } = require('../../src/core/upgrade') as typeof UpgradeNS;
+    const pinned = { image: 'old', platform: 'linux/amd64' };
+    const doc = {
+      services: {
+        mongodb: { ...pinned },
+        'rocketchat-1': { ...pinned },
+        'rocketchat-2': { ...pinned },
+      } as Record<string, Record<string, unknown>>,
+    };
+    const platforms = () => Object.values(doc.services).map((svc) => svc.platform);
+    applyImage(doc, 'registry.rocket.chat/rocketchat/rocket.chat', '8.5.1', false);
+    expect(platforms()).toEqual(['linux/amd64', undefined, undefined]);
+    applyImage(doc, 'registry.rocket.chat/rocketchat/rocket.chat', '8.1.0', false);
+    expect(platforms()).toEqual(['linux/amd64', 'linux/amd64', 'linux/amd64']);
+  });
+});
+
 describe('an image that already names its tag', () => {
   it('is applied as given, never as repo:tag:version', () => {
     const { applyImage } = require('../../src/core/upgrade') as typeof UpgradeNS;
@@ -1098,6 +1119,49 @@ describe('rolling a Kubernetes rollback back', () => {
     expect(options[0]?.oplog).toBe(false);
     expect(options[0]?.tag).toBe('garbage');
   });
+
+  it('puts an up --chart-version pin back with the chart it pinned', async () => {
+    // A failed upgrade of a pinned workspace rolled back onto houston's chart for the old
+    // version, and the record had already dropped the pin, so a re-up stayed there too.
+    jest.resetModules();
+    const options: Record<string, unknown>[] = [];
+    const record: { extra: Record<string, unknown> } = { extra: {} };
+    jest.doMock('../../src/core/kube/names', () => ({ CONTEXT: 'kind-houston-local' }));
+    jest.doMock('../../src/core/kube/namespace', () => ({
+      namespaceFor: async (n: string) => `houston-${n}`,
+    }));
+    jest.doMock('../../src/core/kube/chart', () => ({
+      resolveChartVersion: async () => 'houstons-choice',
+    }));
+    jest.doMock('../../src/core/kube/manifests', () => ({
+      splitImage: (_image: string, version: string) => ['repo', version],
+    }));
+    jest.doMock('../../src/core/kube/release', () => ({
+      upgradeImage: async (opts: Record<string, unknown>) => {
+        options.push(opts);
+      },
+    }));
+    jest.doMock('../../src/core/runner/record', () => ({
+      ...jest.requireActual('../../src/core/runner/record'),
+      readMeta: async () => ({ name: 'w', extra: {} }),
+      updateMeta: async (_n: string, mutate: (m: { extra: Record<string, unknown> }) => void) => {
+        mutate(record);
+      },
+    }));
+    jest.doMock('../../src/core/lifecycle/ready', () => ({
+      ...jest.requireActual('../../src/core/lifecycle/ready'),
+      waitAndFinalize: async () => ({}),
+    }));
+    const upgrade = require('../../src/core/upgrade') as typeof UpgradeNS;
+    await upgrade.rollbackKubernetes(
+      'w',
+      { rcVersion: '7.10.0', rcImage: 'img', chartPinned: '6.23.2' },
+      '',
+      (() => undefined) as never,
+    );
+    expect(options[0]?.chartVersion).toBe('6.23.2');
+    expect(record.extra.chart_version_pinned).toBe('6.23.2');
+  });
 });
 
 /**
@@ -1579,7 +1643,7 @@ describe('an upgrade against a real record', () => {
     await kubeWorkspace(
       'k',
       { rcVersion: '7.9.3', rcImage: 'i' },
-      { namespace: 'houston-k', port_forward_pid: 111 },
+      { namespace: 'houston-k', port_forward_pid: 111, chart_version_pinned: '6.24.0' },
     );
     anyEngine();
     neverCompose();
@@ -1625,6 +1689,61 @@ describe('an upgrade against a real record', () => {
     const after = await record.readMeta('k');
     expect([after.rcVersion, after.extra.port_forward_pid]).toEqual(['8.5.1', 222]);
     expect(after.extra[upgrade.UPGRADE_FROM_KEY]).toBe('7.9.3');
+    // The chart was chosen for 8.5.1: the `up --chart-version` pin made for 7.9.3 is gone,
+    // so a re-up does not put that chart back under the new version.
+    expect(after.extra).not.toHaveProperty('chart_version_pinned');
+  });
+
+  it('rolls a failed upgrade of a pinned workspace back onto the pinned chart', async () => {
+    await kubeWorkspace(
+      'k',
+      { rcVersion: '7.9.3', rcImage: 'i' },
+      { namespace: 'houston-k', chart_version_pinned: '6.24.0' },
+    );
+    anyEngine();
+    neverCompose();
+    const charts: unknown[] = [];
+    let waits = 0;
+    jest.doMock('../../src/core/kube/status', () => ({
+      ...jest.requireActual('../../src/core/kube/status'),
+      workloadExists: async () => true,
+      logProcess: async () => ({ stdout: '' }),
+    }));
+    jest.doMock('../../src/core/backup', () => ({
+      ...jest.requireActual('../../src/core/backup'),
+      createLocked: async () => ({ path: path.join(home, 'b.rcbak') }),
+      readManifest: async () => ({ rc_version: '7.9.3' }),
+      restoreLocked: async () => ({}),
+    }));
+    jest.doMock('../../src/core/lifecycle/ready', () => ({
+      ...jest.requireActual('../../src/core/lifecycle/ready'),
+      waitAndFinalize: async () => {
+        waits += 1;
+        if (waits === 1) throw new Error('migrations failed');
+        return {};
+      },
+    }));
+    jest.doMock('../../src/core/rcapi', () => ({
+      ...jest.requireActual('../../src/core/rcapi'),
+      apiInfo: async () => ({ version: '8.5.1' }),
+    }));
+    jest.doMock('../../src/core/kube/chart', () => ({
+      ...jest.requireActual('../../src/core/kube/chart'),
+      resolveChartVersion: async () => '7.0.0',
+    }));
+    jest.doMock('../../src/core/kube/release', () => ({
+      ...jest.requireActual('../../src/core/kube/release'),
+      upgradeImage: async (opts: { chartVersion: string }) => {
+        charts.push(opts.chartVersion);
+      },
+    }));
+    const upgrade = require('../../src/core/upgrade') as typeof UpgradeNS;
+    const record = require('../../src/core/runner/record') as typeof RecordNS;
+    await expect(upgrade.run('k', '8.5.1', { offline: true })).rejects.toThrow(/rolled back/u);
+    // The upgrade on houston's chart for 8.5.1, the rollback on the customer's chart.
+    expect(charts).toEqual(['7.0.0', '6.24.0']);
+    const after = await record.readMeta('k');
+    expect([after.rcVersion, after.extra.chart_version_pinned]).toEqual(['7.9.3', '6.24.0']);
   });
 
   it('installs the MongoDB operator with its telemetry off', async () => {

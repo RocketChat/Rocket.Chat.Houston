@@ -390,6 +390,18 @@ export const COMMAND_SPECS = [
         negatablePair: false,
       },
       {
+        key: 'chart_version',
+        long: '--chart-version',
+        value: 'string',
+        required: false,
+        repeatable: false,
+        defaultValue: '',
+        description:
+          'Kubernetes only: the Rocket.Chat Helm chart version to install (e.g. `6.26.0`), in place of the one houston picks for the Rocket.Chat version',
+        hidden: false,
+        negatablePair: false,
+      },
+      {
         key: 'env',
         long: '--env',
         short: '-e',
@@ -2114,8 +2126,13 @@ export const COMMAND_SPECS = [
       },
     ],
     json: {
-      mode: 'none',
+      mode: 'flag',
+      schema: 'houston.versions.v1',
       streams: false,
+      option: {
+        index: 1,
+        description: 'print the pairing as one JSON envelope',
+      },
     },
   }),
   defineCommand({
@@ -2250,9 +2267,21 @@ export const COMMAND_SPECS = [
     id: 'capabilities',
     path: 'capabilities',
     description:
-      'What this build can do, as JSON, for an agent or a script.\n\nNo `--json` flag, deliberately: this command IS JSON. A flag that is accepted\nand then ignored is worse than no flag.\n\nEvery field is derived from the registered app rather than written out, because\na hardcoded list is right on the day it is written and wrong the first time a\nflag moves -- which is exactly the drift a caller reads this to avoid. Answers\noffline and with no container engine: it is asked BEFORE anybody knows whether\nthe environment works, and the question "does this box work" is `doctor`.',
+      'What this build can do, as JSON, for an agent or a script.\n\nThis command IS JSON, so `--json` changes nothing; it is accepted because\nscripts pass it to every command, and refusing it failed them with exit 2.\n\nEvery field is derived from the registered app rather than written out, because\na hardcoded list is right on the day it is written and wrong the first time a\nflag moves -- which is exactly the drift a caller reads this to avoid. Answers\noffline and with no container engine: it is asked BEFORE anybody knows whether\nthe environment works, and the question "does this box work" is `doctor`.',
     arguments: [],
-    options: [],
+    options: [
+      {
+        key: 'json',
+        long: '--json',
+        value: 'boolean',
+        required: false,
+        repeatable: false,
+        defaultValue: false,
+        description: 'the same JSON envelope, which this command always prints',
+        hidden: false,
+        negatablePair: false,
+      },
+    ],
     json: {
       mode: 'always',
       schema: 'houston.capabilities.v1',

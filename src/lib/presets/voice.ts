@@ -61,11 +61,16 @@ export const VOICE_TEST_USERS: Readonly<Record<string, string>> = Object.freeze(
   'voice-bob': '1002',
 });
 
-// The images Rocket.Chat's compose files name. ponytail: `latest`, as those files have it (owner
-// decision), so a workspace gets what a customer deploying them today gets; pin when a ticket
-// needs an older FreeSWITCH build.
-const DRACHTIO_IMAGE = 'docker.io/drachtio/drachtio-server:latest';
-const FREESWITCH_IMAGE = 'docker.io/rocketchat/freeswitch:latest';
+// The images Rocket.Chat's compose files name, PINNED BY DIGEST as the directory images are.
+// Those files say `latest`, which moved under houston twice after 2.1.9 (FreeSWITCH re-pushed
+// 2026-11-23 and -24), so every voice workspace ran a build nobody had tried. FreeSWITCH is
+// the build 2.1.9 was live-tested with (`latest` from 2026-09-04 to 2026-11-23, amd64 only);
+// Drachtio the 0.9.14 release (2026-12-01, amd64 and arm64), as `latest`'s earlier builds are
+// no longer tagged. Moving either is a deliberate step, with a voice call to prove it.
+const DRACHTIO_IMAGE =
+  'docker.io/drachtio/drachtio-server:0.9.14@sha256:7410574f3f1a8a94c6b1a7ea16eafe650f0036e814f2e12dacce4626139c0ea4';
+const FREESWITCH_IMAGE =
+  'docker.io/rocketchat/freeswitch:7cfef98cad74208dbea59fb1ec7f3d118a14773f@sha256:c7d3cbaac4935a60701920ee876db4f6674a10968834bd28847540d975f7a12b';
 /** The shipped guide, where it is read online: the eight test calls, the PBX, the call flow. */
 export const VOICE_GUIDE_URL =
   'https://github.com/RocketChat/Rocket.Chat.Houston/blob/main/data/docs/voice.md';
@@ -339,9 +344,12 @@ function adapter(intent: Intent): Preset {
 }
 
 /**
- * Rocket.Chat 7 has the older Team Voice Calls, with other settings and no Drachtio; a voice
- * workspace on it would not be what was asked for, so it is refused before anything is created.
- * A version that is not a number (a build tag) is let through, unknowable here.
+ * Voice as this preset builds it is Rocket.Chat 8's. 7.10 and earlier have the older Team Voice
+ * Calls, with other settings and no Drachtio. 7.11 to 7.13 have these settings, but as a beta
+ * behind VoIP_TeamCollab_Enabled (off by default, gone in 8.0), and a licensed 7.13.9 with it
+ * switched on showed no call button (measured 2026-12-05). Neither is what was asked for, so it
+ * is refused before anything is created. A version that is not a number (a build tag) is let
+ * through, unknowable here.
  */
 export function refuseVoiceBefore800(pre: Preset, rcVersion: string): void {
   if (!pre.postReady.some((action) => action.action === 'voice_users')) return;
@@ -352,9 +360,13 @@ export function refuseVoiceBefore800(pre: Preset, rcVersion: string): void {
     return;
   }
   if ((release[0] ?? 0) >= 8) return;
+  const beta = release[0] === 7 && (release[1] ?? 0) >= 11;
   throw new ValidationError(
-    `the voice preset needs Rocket.Chat 8.0.0 or later; ${rcVersion} has the older Team Voice ` +
-      'Calls. Choose a newer version.',
+    `the voice preset needs Rocket.Chat 8.0.0 or later; ${rcVersion} ` +
+      (beta
+        ? 'has Voice only as a beta, off by default, which shows no call button even switched on.'
+        : 'has the older Team Voice Calls.') +
+      ' Choose a newer version.',
   );
 }
 

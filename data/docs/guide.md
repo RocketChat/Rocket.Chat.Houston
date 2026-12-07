@@ -170,7 +170,9 @@ Things to know:
   multi-instance`, still works and prints a hint. A preset combines with it: every
   instance gets the preset's settings. Messages reach the other instances live only
   with an Enterprise license, Rocket.Chat's scalability module; without one they show
-  after a reload.
+  after a reload. `--set transport=none` runs no NATS, as a cluster that never added it:
+  even with a license, messages then show on the other instances only after a reload.
+  `--set sticky=off` drops the load balancer's sticky cookie.
 
 ### Webhooks
 

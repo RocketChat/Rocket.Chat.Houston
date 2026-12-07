@@ -58,6 +58,63 @@ describe('the compose half', () => {
   });
 });
 
+interface Panel {
+  title?: string;
+  description?: string;
+  fieldConfig?: { defaults?: { noValue?: string } };
+  targets?: { expr?: string }[];
+  panels?: Panel[];
+}
+interface Dashboard {
+  panels: Panel[];
+}
+
+// What each oplog panel says when it is empty, from the metrics it reads (Rocket.Chat source,
+// 2026-12-05): the meteor stream counters are defined by no release from 6.0.0 on, and
+// `rocketchat_oplog` is defined but incremented nowhere (6.0.0, 6.13.0, 7.0.0, 8.1.0) and gone
+// from 8.2.0; `rocketchat_oplog_queue` is set until 8.1.x (lane G: one series on 8.1.1, none on 9.0.0).
+const STREAM_NOTES = {
+  noValue: 'No data: Rocket.Chat 6.0 and later do not report these metrics',
+  description:
+    'Reads rocketchat_meteor_stream, rocketchat_meteor_streamer_broadcast and rocketchat_oplog. ' +
+    'No Rocket.Chat release from 6.0.0 on reports any of them: the first two are gone, and ' +
+    'nothing increments the third, so this panel stays empty there.',
+};
+const QUEUE_NOTES = {
+  noValue: 'No data: Rocket.Chat 8.2 and later do not report the oplog queue',
+  description:
+    'Reads rocketchat_oplog_queue, which Rocket.Chat 8.2.0 and later no longer register, so ' +
+    'this panel shows data only for earlier releases.',
+};
+
+/** The panels that query the oplog metrics, in dashboard order. */
+function oplogPanels(doc: Dashboard): Panel[] {
+  const out: Panel[] = [];
+  const walk = (panels: Panel[] = []): void => {
+    for (const panel of panels) {
+      if ((panel.targets ?? []).some((target) => /rocketchat_oplog/u.test(target.expr ?? ''))) {
+        out.push(panel);
+      }
+      walk(panel.panels);
+    }
+  };
+  walk(doc.panels);
+  return out;
+}
+
+/**
+ * The dashboard without the 2.1.10 notes on its oplog panels: what earlier releases shipped,
+ * byte for byte, which is how the recorded sha256 still proves nothing else moved.
+ */
+function withoutOplogNotes(text: string): string {
+  const doc = JSON.parse(text) as Dashboard;
+  for (const panel of oplogPanels(doc)) {
+    delete panel.description;
+    delete panel.fieldConfig?.defaults?.noValue;
+  }
+  return JSON.stringify(doc, null, 2);
+}
+
 describe('the config files written into a workspace', () => {
   it('is the same list of paths, in the same order', () => {
     expect(files(RC_SERVICES, PROJECT).map(([p]) => p)).toEqual(RECORDED.paths);
@@ -70,9 +127,28 @@ describe('the config files written into a workspace', () => {
     // those releases wrote, recorded, is what proves it.
     const recorded = RECORDED.content_sha256;
     const mine = files(RC_SERVICES, PROJECT).map(
-      ([p, c]) => [p, createHash('sha256').update(c, 'utf8').digest('hex')] as const,
+      ([p, c]) =>
+        [
+          p,
+          createHash('sha256')
+            .update(p.endsWith('rocketchat-metrics.json') ? withoutOplogNotes(c) : c, 'utf8')
+            .digest('hex'),
+        ] as const,
     );
     expect(mine.map(([p, h]) => [p, h])).toEqual(recorded);
+  });
+
+  it('says on each oplog panel which releases report nothing for it', () => {
+    // Three panels sat blank on every current release, which read as a broken dashboard.
+    // They keep their queries for the releases that have them.
+    const panels = oplogPanels(JSON.parse(dashboard('rocketchat-metrics.json')) as Dashboard);
+    expect(
+      panels.map((panel) => [panel.title, panel.fieldConfig?.defaults?.noValue, panel.description]),
+    ).toEqual([
+      ['Oplog', STREAM_NOTES.noValue, STREAM_NOTES.description],
+      ['Oplog By instance', STREAM_NOTES.noValue, STREAM_NOTES.description],
+      ['Oplog Queue', QUEUE_NOTES.noValue, QUEUE_NOTES.description],
+    ]);
   });
 
   it('scopes the OTel collector to THIS project, so it cannot ingest another', () => {

@@ -29,7 +29,7 @@ package's `data/docs/` (`$(npm root -g)/@rocket.chat/houston/data/docs/`).
 `<n>` is the workspace's name: what you pass to `--name` when you create it, and
 `data.name` from the `up` reply when you report it (see [Naming](#naming)). Add `--json` where the
 command takes it and read the last line (see [The output contract](#the-output-contract)).
-`houston capabilities` always prints JSON and takes no `--json`.
+`houston capabilities` always prints JSON (`--json` is accepted and changes nothing).
 
 | The person asks | Run | Then |
 |---|---|---|
@@ -176,7 +176,7 @@ From `houston info --name <n> --json`:
    which are advertised.
 3. **Never import houston's internals and never scrape human output.**
    Use `--json` on the commands that have it — `capabilities.commands[].json` says
-   which, and it is a minority, not all of them: `capabilities`, `cluster`, `doctor`, `down`, `info`, `list`, `presets`, `ready`, `skill install`, `skill status`, `up` (`capabilities` prints
+   which, and it is a minority, not all of them: `capabilities`, `cluster`, `doctor`, `down`, `info`, `list`, `presets`, `ready`, `skill install`, `skill status`, `up`, `versions` (`capabilities` prints
    JSON without the flag). For the rest (`seed`, `logs`,
    `env`, `backup`, `restore`, `upgrade`, `prune`, `tls-status`, …) the **exit code** is
    the machine-readable part. stdout is the document; anything on stderr is for a

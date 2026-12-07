@@ -299,7 +299,7 @@ export async function composeDetail(
   // array printed directly beneath it.
   const services: Record<string, string> = {};
   for (const container of containers) services[container.service] = container.status;
-  d.degraded = d.state === 'running' ? inspect.degradedReason(services) : '';
+  d.degraded = d.state === 'running' ? inspect.healthGap(services) : '';
   d.health = isTruthy(d.degraded) ? 'degraded' : health || (d.state !== 'down' ? d.state : '');
   // A climbing restart count is the difference between "slow to boot" and
   // "crash-looping"; only asked when containers exist -- it costs two docker calls.

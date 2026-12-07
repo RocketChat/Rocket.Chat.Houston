@@ -93,6 +93,7 @@ async function prepareCluster(
   given: ClusterPlan | null,
   resolved: Resolved,
   emit: Emit,
+  pinnedChart: string,
 ): Promise<{
   plan: ClusterPlan;
   context: string;
@@ -120,7 +121,7 @@ async function prepareCluster(
     );
   }
   await ensureRepo(emit);
-  const chartVersion = await resolveChartVersion(resolved.rcVersion, emit);
+  const chartVersion = await resolveChartVersion(resolved.rcVersion, emit, pinnedChart);
   info(emit, `chart ${chartVersion} for Rocket.Chat ${resolved.rcVersion}`, { phase: 'plan' });
   const pre = await preflight(context);
   const blocked =
@@ -501,6 +502,8 @@ export interface CreateWorkspaceOptions {
   readonly hostPort: number;
   readonly microservices: boolean;
   readonly replicas?: number;
+  /** `up --chart-version`: the chart to install in place of houston's choice. */
+  readonly chartVersion?: string;
   readonly owner?: string;
   readonly rootUrl?: string;
   readonly bindHost?: string;
@@ -542,6 +545,7 @@ export async function createWorkspace({
   hostPort,
   microservices,
   replicas = 1,
+  chartVersion: pinnedChart = '',
   owner = '',
   rootUrl = '',
   bindHost = '',
@@ -561,7 +565,7 @@ export async function createWorkspace({
   emit = nullEmit,
   sleep = realSleep,
 }: CreateWorkspaceOptions): Promise<Record<string, unknown>> {
-  const prepared = await prepareCluster(plan, resolved, emit);
+  const prepared = await prepareCluster(plan, resolved, emit, pinnedChart);
   const { context, hadCluster, chartVersion } = prepared;
 
   const { namespace, receipt } = await ensureWorkspaceNamespace(name, context, owner, emit);

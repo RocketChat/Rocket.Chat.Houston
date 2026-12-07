@@ -682,7 +682,33 @@ async function prVoiceUsers(
     i === 0 ? `${username} has extension ${ext}` : `${username} ${ext}`,
   );
   info(emit, `SIP: ${given.join(', ')}`, { phase: 'post_ready' });
+  await connectDrachtio(meta, auth, emit);
   return true;
+}
+
+/**
+ * Rocket.Chat connects to Drachtio once, when its media-call service is first configured with
+ * SIP on, and a NEW workspace's first configure does not connect: on 8.8.1 and 9.0.0 Drachtio
+ * saw no client until a restart, so no SIP call worked (2026-12-05). The service configures
+ * again on any VoIP_TeamCollab_ setting change, and the settings API announces a change even
+ * for the value already there (8.0.0 to 9.0.0), so SIP integration is written ON again: never
+ * off, not even for a moment. A connected Rocket.Chat ignores it, since it connects only once.
+ */
+async function connectDrachtio(meta: Metadata, auth: rcapi.Auth, emit: Emit): Promise<void> {
+  const url = meta.rootUrl;
+  const pw = adminPass(meta);
+  const sip = 'VoIP_TeamCollab_SIP_Integration_Enabled';
+  if (
+    (await rcapi.setSetting(url, auth, pw, sip, true)) ||
+    (await rcapi.setSetting(url, auth, pw, sip, true))
+  )
+    return;
+  warn(
+    emit,
+    `could not write ${sip} again, which a new workspace needs before Rocket.Chat connects to ` +
+      `Drachtio: SIP calls may not connect. Run houston restart --name ${meta.name}.`,
+    { phase: 'post_ready' },
+  );
 }
 
 /** The Omnichannel webhook's event switches, for a workspace that cannot list its settings. */

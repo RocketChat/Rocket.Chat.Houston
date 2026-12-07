@@ -3057,7 +3057,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "noValue": "No data: Rocket.Chat 6.0 and later do not report these metrics"
         },
         "overrides": [
           {
@@ -3158,7 +3159,8 @@
         }
       ],
       "title": "Oplog",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Reads rocketchat_meteor_stream, rocketchat_meteor_streamer_broadcast and rocketchat_oplog. No Rocket.Chat release from 6.0.0 on reports any of them: the first two are gone, and nothing increments the third, so this panel stays empty there."
     },
     {
       "datasource": {
@@ -3217,7 +3219,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "noValue": "No data: Rocket.Chat 6.0 and later do not report these metrics"
         },
         "overrides": [
           {
@@ -3315,7 +3318,8 @@
         }
       ],
       "title": "Oplog By instance",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Reads rocketchat_meteor_stream, rocketchat_meteor_streamer_broadcast and rocketchat_oplog. No Rocket.Chat release from 6.0.0 on reports any of them: the first two are gone, and nothing increments the third, so this panel stays empty there."
     },
     {
       "datasource": {
@@ -3374,7 +3378,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "noValue": "No data: Rocket.Chat 8.2 and later do not report the oplog queue"
         },
         "overrides": [
           {
@@ -3455,7 +3460,8 @@
         }
       ],
       "title": "Oplog Queue",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Reads rocketchat_oplog_queue, which Rocket.Chat 8.2.0 and later no longer register, so this panel shows data only for earlier releases."
     },
     {
       "datasource": {

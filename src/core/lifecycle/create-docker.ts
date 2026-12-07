@@ -331,17 +331,18 @@ export async function createRepro(
   await carryRecordedAxes(req, naming.deriveFor(req));
   req.runtime = request.inferRuntime(req);
   request.sayWhereThisIsGoing(req, typedRuntime, emit);
-  // SAID, not dropped: these two mean nothing to Compose, and a Docker workspace came up
+  // SAID, not dropped: these mean nothing to Compose, and a Docker workspace came up
   // without a word that the operator (or the ingress class) asked for was not there.
   if (req.runtime !== topology.KUBERNETES) {
     const ignored = [
       req.mongoOperator ? '--mongo-operator' : '',
       req.ingressClass !== '' ? '--ingress-class' : '',
+      req.chartVersion !== '' ? '--chart-version' : '',
     ].filter((flag) => flag !== '');
-    if (ignored.length > 0) {
-      warn(emit, `${ignored.join(' and ')}: Kubernetes only, ignored on Docker`, {
-        phase: 'plan',
-      });
+    const last = ignored.pop();
+    if (last !== undefined) {
+      const flags = ignored.length > 0 ? `${ignored.join(', ')} and ${last}` : last;
+      warn(emit, `${flags}: Kubernetes only, ignored on Docker`, { phase: 'plan' });
     }
   }
 
@@ -709,10 +710,32 @@ export async function resolvePairing(plan: CreatePlan): Promise<void> {
     name !== '' && (await paths.exists(name))
       ? await record.readMeta(name).catch(() => null)
       : null;
-  const kept =
-    before !== null && before.rcVersion === plan.resolved.rcVersion ? before.rcImage : '';
-  request.chooseImage(plan.resolved, plan.req.rcImage || kept, plan.cfg.rc_image);
+  const same = before !== null && before.rcVersion === plan.resolved.rcVersion;
+  request.chooseImage(
+    plan.resolved,
+    plan.req.rcImage || (same ? before.rcImage : ''),
+    plan.cfg.rc_image,
+  );
+  // Its MongoDB too, as Kubernetes keeps it: the fresh pairing started another mongod on the
+  // data -- 7.0 over a `--mongo 5.0` workspace, 8.0 over the 8.2 an 8.1 -> 8.2 upgrade keeps --
+  // and that mongod refuses to start. `--fresh` has no data to keep.
   if (plan.req.mongo) applyMongoOverride(plan.resolved, plan.req.mongo);
+  else if (same && !plan.req.fresh && before.mongoTag !== '') {
+    // SAID, because the record keeps what a create that never came up asked for too: a
+    // mistyped --mongo failed its pull, and the --force retry replayed it without a word.
+    if (plan.req.force && before.mongoTag !== plan.resolved.mongoTag) {
+      info(
+        plan.emit,
+        `keeping MongoDB ${before.mongoTag}, which this workspace was built with, over the ` +
+          `${plan.resolved.mongoTag} houston pairs with Rocket.Chat ${plan.resolved.rcVersion}: ` +
+          'pass --mongo to choose another',
+        { phase: 'resolve' },
+      );
+    }
+    applyMongoOverride(plan.resolved, before.mongoTag);
+  }
+  const emulated = compose.emulationNote(plan.resolved.rcImage, plan.resolved.rcVersion);
+  if (emulated !== '') info(plan.emit, emulated, { phase: 'resolve' });
 
   // Before any docker work: this pairing cannot boot on this engine, and mongod says so by
   // exiting with a message that reads like a permission fault. The rule is a leaf; this
@@ -1552,6 +1575,7 @@ export async function registerTheName(plan: CreatePlan, local: boolean): Promise
     local,
     grafana: plan.req.monitor,
     publicPaths: publicPathsOf((plan.pre as Preset).extra),
+    sticky: (plan.pre as Preset).extra.sticky !== false,
   });
   if (local) {
     // nothing further: the certificate was issued above

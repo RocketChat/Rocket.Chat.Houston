@@ -79,6 +79,7 @@ describe('a JSON command', () => {
     // `reply` is a second place the schema can be chosen.
     expect(replies).toHaveLength(1);
     const speakers = COMMAND_SPECS.filter((spec) => spec.json.mode !== 'none');
-    expect(speakers.length).toBe(13);
+    // 14 since `versions --json` (the support bot calls it).
+    expect(speakers.length).toBe(14);
   });
 });

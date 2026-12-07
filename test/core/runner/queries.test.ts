@@ -21,7 +21,6 @@ import { listRepros } from '../../../src/core/lifecycle/inspect';
 jest.mock('../../../src/core/runner/engine', () => ({
   ps: jest.fn(),
   compose: jest.fn(),
-  serviceContainerIds: jest.fn(),
 }));
 
 jest.mock('../../../src/seams/docker-cli', () => {
@@ -42,9 +41,6 @@ jest.mock('../../../src/seams/docker-cli', () => {
 
 const dockerMock = seam.docker as jest.MockedFunction<typeof seam.docker>;
 const psMock = engine.ps as jest.MockedFunction<typeof engine.ps>;
-const idsMock = engine.serviceContainerIds as jest.MockedFunction<
-  typeof engine.serviceContainerIds
->;
 const composeMock = engine.compose as jest.MockedFunction<typeof engine.compose>;
 
 function answer(overrides: Partial<Awaited<ReturnType<typeof seam.docker>>> = {}) {
@@ -55,7 +51,7 @@ beforeEach(() => {
   seam.invalidateQueries();
   dockerMock.mockResolvedValue(answer());
   psMock.mockResolvedValue('');
-  idsMock.mockResolvedValue([]);
+  composeMock.mockResolvedValue(answer());
 });
 
 describe('writer discovery before database operations', () => {
@@ -153,16 +149,16 @@ describe('"could not ask" is not "the answer is none"', () => {
   it('returns null from rcContainerEnv when the container could not be inspected', async () => {
     // NULL, not {}: the caller reports drift by comparing two sets, so an empty one from
     // a failed read would report every recorded variable as missing.
-    idsMock.mockResolvedValue([]);
+    composeMock.mockResolvedValue(answer());
     expect(await queries.rcContainerEnv('x')).toBeNull();
 
-    idsMock.mockResolvedValue(['abc']);
+    composeMock.mockResolvedValue(answer({ stdout: 'rocketchat\tabc\n' }));
     dockerMock.mockResolvedValue(answer({ exitCode: 1 }));
     expect(await queries.rcContainerEnv('x')).toBeNull();
   });
 
   it('reads the container environment into a map when it can', async () => {
-    idsMock.mockResolvedValue(['abc']);
+    composeMock.mockResolvedValue(answer({ stdout: 'rocketchat\tabc\n' }));
     dockerMock.mockResolvedValue(
       answer({ stdout: '["ROOT_URL=http://x","MONGO_URL=mongodb://y"]' }),
     );
@@ -176,7 +172,7 @@ describe('"could not ask" is not "the answer is none"', () => {
     // `out[key] = value` on a dict. Assigned on a plain object, `__proto__` hit
     // `Object.prototype`'s accessor and was dropped, so `houston env` reported an override
     // `env --set __proto__=x` had just applied as NOT RUNNING.
-    idsMock.mockResolvedValue(['abc']);
+    composeMock.mockResolvedValue(answer({ stdout: 'rocketchat\tabc\n' }));
     dockerMock.mockResolvedValue(answer({ stdout: '["A=1","__proto__=x","constructor=c"]' }));
     const live = await queries.rcContainerEnv('x');
     expect(Object.entries(live ?? {})).toEqual([
@@ -322,76 +318,131 @@ describe('compose ls rows, against the project states and config files earlier r
 });
 
 /**
- * Which containers the restart count and the environment ask about, against what earlier
- * releases asked: the first answer that is not empty, so ONE `compose ps -q` when the
- * `rocketchat` service answers, the `rocketchat-1` one only when it does not. The first
- * port asked `rocketchat` twice whenever it answered -- an extra docker process on every
- * readiness tick.
+ * Which containers the restart count and the environment ask about: every running Rocket.Chat
+ * service, in ONE `compose ps`, since a readiness wait asks on every tick. Earlier releases
+ * asked `rocketchat`, else `rocketchat-1`, and never any other instance.
  */
-describe('the Rocket.Chat container, against the restart count and environment earlier releases read', () => {
-  it('asks for the rocketchat service once when it answers, as earlier releases do', async () => {
-    const worlds: [string[], string[]][] = [
-      [['abc'], ['def']],
-      [[], ['def']],
-      [[], []],
-    ];
-    // What earlier releases asked docker and answered in each world, recorded.
-    const recorded = [
-      { fn: 'rc_restart_count', calls: [['w', 'rocketchat']], value: 7 },
-      { fn: 'rc_container_env', calls: [['w', 'rocketchat']], value: { A: '1' } },
-      {
-        fn: 'rc_restart_count',
-        calls: [
-          ['w', 'rocketchat'],
-          ['w', 'rocketchat-1'],
-        ],
-        value: 7,
-      },
-      {
-        fn: 'rc_container_env',
-        calls: [
-          ['w', 'rocketchat'],
-          ['w', 'rocketchat-1'],
-        ],
-        value: { A: '1' },
-      },
-      {
-        fn: 'rc_restart_count',
-        calls: [
-          ['w', 'rocketchat'],
-          ['w', 'rocketchat-1'],
-        ],
-        value: 0,
-      },
-      {
-        fn: 'rc_container_env',
-        calls: [
-          ['w', 'rocketchat'],
-          ['w', 'rocketchat-1'],
-        ],
-        value: null,
-      },
-    ];
-    const ours: unknown[] = [];
-    for (const [first, second] of worlds) {
-      for (const fn of ['rc_restart_count', 'rc_container_env'] as const) {
-        const calls: string[][] = [];
-        idsMock.mockImplementation(async (name: string, service: string) => {
-          calls.push([name, service]);
-          return [...(service === 'rocketchat' ? first : second)];
-        });
-        dockerMock.mockResolvedValue(
-          answer({ stdout: fn === 'rc_container_env' ? '["A=1"]' : '7\n' }),
-        );
-        const value =
-          fn === 'rc_restart_count'
-            ? await queries.rcRestartCount('w')
-            : await queries.rcContainerEnv('w');
-        ours.push({ fn, calls, value });
-      }
+describe('the Rocket.Chat containers the restart count and environment read', () => {
+  it('asks compose once, and keeps only Rocket.Chat services', async () => {
+    for (const [stdout, ids] of [
+      ['mongodb\tm1\nrocketchat\tabc\n', ['abc']],
+      ['rocketchat-1\tid1\nnats\tn1\nrocketchat-2\tid2\nrocketchat-lb\tlb\n', ['id1', 'id2']],
+    ] as const) {
+      composeMock.mockReset();
+      composeMock.mockResolvedValue(answer({ stdout }));
+      dockerMock.mockResolvedValue(answer({ stdout: '7\n' }));
+      expect(await queries.rcRestartCount('w')).toBe(7);
+      expect(composeMock.mock.calls).toEqual([
+        ['w', ['ps', '--format', '{{.Service}}\t{{.ID}}'], { capture: true }],
+      ]);
+      expect(dockerMock.mock.calls.at(-1)?.[0].slice(3)).toEqual(ids);
     }
-    expect(ours).toEqual(recorded);
-    expect(recorded[0]).toEqual({ fn: 'rc_restart_count', calls: [['w', 'rocketchat']], value: 7 });
+  });
+});
+
+describe('a multi-instance workspace', () => {
+  // Only the first instance was asked, so a stale or crash-looping `rocketchat-2` looked
+  // healthy: its restarts never reached the crash-loop check, and an env it did not run
+  // never showed as drift.
+  beforeEach(() => {
+    composeMock.mockResolvedValue(
+      answer({ stdout: 'mongodb\tm1\nrocketchat-1\tid1\nrocketchat-2\tid2\n' }),
+    );
+  });
+
+  it('adds up the restarts of every instance', async () => {
+    dockerMock.mockResolvedValue(answer({ stdout: '2\n5\n' }));
+    expect(await queries.rcRestartCount('w')).toBe(7);
+    expect(dockerMock.mock.calls.at(-1)?.[0]).toEqual([
+      'inspect',
+      '--format',
+      '{{.RestartCount}}',
+      'id1',
+      'id2',
+    ]);
+  });
+
+  it('shows a restart during a load test when another instance restarted more before it', async () => {
+    // A load test subtracts the count before from the count after. Taking the largest gave
+    // 3 before (rocketchat-2) and 3 after while rocketchat-1 restarted twice: no warning.
+    dockerMock.mockResolvedValueOnce(answer({ stdout: '0\n3\n' }));
+    const before = await queries.rcRestartCount('w');
+    dockerMock.mockResolvedValueOnce(answer({ stdout: '2\n3\n' }));
+    expect((await queries.rcRestartCount('w')) - before).toBe(2);
+  });
+
+  it('calls a variable live only where every instance runs it with that value', async () => {
+    dockerMock.mockResolvedValue(answer({ stdout: '["A=1","B=2","C=3"]\n["A=1","B=old"]\n' }));
+    expect(await queries.rcContainerEnv('w')).toEqual({ A: '1' });
+  });
+
+  it('lists the workspace as degraded while one instance is stopped', async () => {
+    await writeRecord(
+      'pair',
+      metadata({
+        name: 'pair',
+        project: 'houston-pair',
+        rootUrl: 'http://localhost:3302',
+        hostPort: 3302,
+        extra: { runtime: 'docker' },
+      }),
+    );
+    dockerMock.mockImplementation(async (argv) =>
+      argv[0] === 'ps'
+        ? answer({
+            stdout:
+              'houston-pair\tmongodb\tUp 1 hour\n' +
+              'houston-pair\trocketchat-1\tUp 1 hour (healthy)\n' +
+              'houston-pair\trocketchat-2\tExited (0) 2 minutes ago\n',
+          })
+        : answer({ stdout: JSON.stringify([{ Name: 'houston-pair', Status: 'running(2)' }]) }),
+    );
+    expect((await listRepros()).find((row) => row.name === 'pair')).toMatchObject({
+      state: 'running',
+      health: 'degraded',
+      degraded: 'rocketchat-2 is exited',
+    });
+  });
+
+  it('reads instances waiting for the first one as starting, not degraded', async () => {
+    // rocketchat-2..N sit in Created until rocketchat-1 is healthy, so every boot read
+    // "degraded". One that is restarting is still said.
+    for (const [name, port] of [
+      ['boot', 3303],
+      ['crash', 3304],
+    ] as const) {
+      await writeRecord(
+        name,
+        metadata({
+          name,
+          project: `houston-${name}`,
+          rootUrl: `http://localhost:${String(port)}`,
+          hostPort: port,
+          extra: { runtime: 'docker' },
+        }),
+      );
+    }
+    const booting = (project: string, second: string) =>
+      `${project}\tmongodb\tUp 1 minute (healthy)\n` +
+      `${project}\trocketchat-1\tUp 20 seconds (health: starting)\n` +
+      `${project}\trocketchat-2\t${second}\n`;
+    dockerMock.mockImplementation(async (argv) =>
+      argv[0] === 'ps'
+        ? answer({
+            stdout:
+              booting('houston-boot', 'Created') +
+              booting('houston-crash', 'Restarting (1) 3 seconds ago'),
+          })
+        : answer({
+            stdout: JSON.stringify([
+              { Name: 'houston-boot', Status: 'running(2)' },
+              { Name: 'houston-crash', Status: 'running(2)' },
+            ]),
+          }),
+    );
+    const rows = await listRepros();
+    expect(rows.find((row) => row.name === 'boot')?.degraded).toBe('');
+    expect(rows.find((row) => row.name === 'crash')?.degraded).toBe('rocketchat-2 is restarting');
   });
 });
 
@@ -431,13 +482,13 @@ describe('what the dashboard reads', () => {
   it('lets a Ctrl-C through, which the launch-failure handler does not catch', async () => {
     // Caught, a Ctrl-C in `docker inspect` during `backup`'s wait for Rocket.Chat was a count
     // of 0 and one more `still booting` line.
-    idsMock.mockResolvedValue(['abc']);
+    composeMock.mockResolvedValue(answer({ stdout: 'rocketchat\tabc\n' }));
     dockerMock.mockRejectedValue(new Interrupted());
     await expect(queries.rcRestartCount('x')).rejects.toBeInstanceOf(Interrupted);
   });
 
   it('counts restarts, and calls an unreadable count zero', async () => {
-    idsMock.mockResolvedValue(['abc']);
+    composeMock.mockResolvedValue(answer({ stdout: 'rocketchat\tabc\n' }));
     dockerMock.mockResolvedValue(answer({ stdout: '7\n' }));
     expect(await queries.rcRestartCount('x')).toBe(7);
     dockerMock.mockResolvedValue(answer({ stdout: 'not a number' }));
@@ -478,7 +529,7 @@ describe('stats', () => {
 
 describe('the queries behind the GUI poll', () => {
   it('calls a workspace with no Rocket.Chat container zero restarts, and does not ask', async () => {
-    idsMock.mockResolvedValue([]);
+    composeMock.mockResolvedValue(answer());
     expect(await queries.rcRestartCount('x')).toBe(0);
     expect(dockerMock).not.toHaveBeenCalled();
   });
@@ -487,7 +538,7 @@ describe('the queries behind the GUI poll', () => {
     // A wedged daemon must degrade, not park a worker forever: `dockerAvailable` can pass
     // and the NEXT call still hang, and these run on the dashboard's 4 s poll. Each has a
     // documented "could not ask docker" value -- they just have to reach it.
-    idsMock.mockResolvedValue(['abc']);
+    composeMock.mockResolvedValue(answer({ stdout: 'rocketchat\tabc\n' }));
     for (const failure of [
       new SpawnFailure(['docker'], new Error('timed out')),
       new SpawnFailure(['docker'], new Error('spawn docker ENOENT')),

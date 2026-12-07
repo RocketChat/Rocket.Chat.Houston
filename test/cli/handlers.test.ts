@@ -74,6 +74,28 @@ describe('real handler dispatch through Commander', () => {
     expect(text.stdout.startsWith('Presets\n')).toBe(true);
   });
 
+  test('versions --json and capabilities --json answer one envelope and exit 0', async () => {
+    // The support bot runs both with --json, as it runs every other command; each refused the
+    // flag with exit 2 ("No such option: --json").
+    const versions = await real(['versions', '8.5.1', '--offline', '--json']);
+    expect(versions.code).toBe(0);
+    expect(parseJsonTranscript(versions.stdout, false).envelope).toMatchObject({
+      ok: true,
+      schema: 'houston.versions.v1',
+      data: { rc_version: '8.5.1', mongo_tag: '8.0', mongo_flavor: 'official' },
+    });
+    const capabilities = await real(['capabilities', '--json']);
+    expect(capabilities.code).toBe(0);
+    expect(parseJsonTranscript(capabilities.stdout, false).envelope).toMatchObject({
+      ok: true,
+      schema: 'houston.capabilities.v1',
+    });
+    // Plain `versions` is unchanged: the lines, no JSON.
+    expect((await real(['versions', '8.5.1', '--offline'])).stdout).toMatch(
+      /^Rocket.Chat 8.5.1\n/u,
+    );
+  });
+
   test('positional config and users actions execute rather than becoming subcommands', async () => {
     expect((await real(['config', 'set', 'acme.staging', 'false'])).code).toBe(0);
     // `false`: a stored false, which is not an unset key.

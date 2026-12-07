@@ -74,6 +74,105 @@ describe('the image a rebuild runs', () => {
   });
 });
 
+describe('the MongoDB a rebuild runs', () => {
+  it('is the one its data is in, unless --mongo or --fresh says otherwise', async () => {
+    // `up --force` re-paired MongoDB from the version: a workspace pinned with `--mongo 5.0`
+    // (houston's own advice for a customer's MongoDB) came back on the pairing's 7.0 over 5.0
+    // data, and an 8.1 -> 8.2 upgrade (which keeps MongoDB 8.2) came back on 8.0. Kubernetes
+    // already kept the recorded tag.
+    const { resolve } = require('../../../src/lib/versions') as typeof VersionsNS;
+    const createDocker =
+      require('../../../src/core/lifecycle/create-docker') as typeof CreateDockerNS;
+    const pairing = async (
+      version: string,
+      values: Partial<ReturnType<typeof createReq>> = {},
+    ): Promise<string> => {
+      const plan = createPlan({
+        req: createReq({ version, offline: true, force: true, ...values }),
+        emit: nullEmit,
+      });
+      await createDocker.resolvePairing(plan);
+      return `${plan.resolved?.mongoTag} ${plan.resolved?.mongoFlavor}`;
+    };
+    for (const [version, pinned, flavor] of [
+      ['7.6.2', '5.0', 'bitnami-legacy'],
+      ['8.5.1', '8.2', 'official'],
+    ] as const) {
+      const name = `rc${version.replaceAll('.', '-')}`;
+      const fresh = resolve(version, { offline: true });
+      expect(fresh.mongoTag).not.toBe(pinned);
+      await writeRecord(name, metadata({ name, rcVersion: version, mongoTag: pinned }));
+      expect(await pairing(version)).toBe(`${pinned} ${flavor}`);
+      expect(await pairing(version, { mongo: '6.0' })).toBe('6.0 bitnami-legacy');
+      expect(await pairing(version, { fresh: true })).toBe(
+        `${fresh.mongoTag} ${fresh.mongoFlavor}`,
+      );
+      fs.rmSync(path.join(config.home(), 'repros', name), { recursive: true, force: true });
+    }
+  });
+});
+
+describe('a MongoDB the record keeps', () => {
+  it('is said on a rebuild when houston would pair another, naming --mongo', async () => {
+    // The record is written before `docker compose up`, so a mistyped --mongo whose pull
+    // failed is what the --force retry the failure suggests replayed, without a word.
+    const { resolve } = require('../../../src/lib/versions') as typeof VersionsNS;
+    const createDocker =
+      require('../../../src/core/lifecycle/create-docker') as typeof CreateDockerNS;
+    const paired = resolve('8.5.1', { offline: true }).mongoTag;
+    const name = 'kept-mongo';
+    const said = async (force: boolean, tag: string): Promise<string[]> => {
+      await writeRecord(name, metadata({ name, rcVersion: '8.5.1', mongoTag: tag }));
+      const seen: string[] = [];
+      const plan = createPlan({
+        req: createReq({ version: '8.5.1', name, offline: true, force }),
+        emit: (event) => {
+          if (event.message.includes('--mongo')) seen.push(event.message);
+        },
+      });
+      await createDocker.resolvePairing(plan);
+      fs.rmSync(path.join(config.home(), 'repros', name), { recursive: true, force: true });
+      return seen;
+    };
+    expect(await said(true, '8.3')).toEqual([
+      `keeping MongoDB 8.3, which this workspace was built with, over the ${paired} houston ` +
+        'pairs with Rocket.Chat 8.5.1: pass --mongo to choose another',
+    ]);
+    expect(await said(false, '8.3')).toEqual([]);
+    expect(await said(true, paired)).toEqual([]);
+  });
+});
+
+describe('a release published for amd64 only', () => {
+  const arch = process.arch;
+  afterEach(() => {
+    Object.defineProperty(process, 'arch', { value: arch });
+  });
+
+  it('is run under emulation on an arm64 machine, and said so', async () => {
+    const createDocker =
+      require('../../../src/core/lifecycle/create-docker') as typeof CreateDockerNS;
+    const notes = async (machine: string, version: string): Promise<string[]> => {
+      Object.defineProperty(process, 'arch', { value: machine });
+      const seen: string[] = [];
+      const plan = createPlan({
+        req: createReq({ version, offline: true }),
+        emit: (event) => {
+          if (/emulation/u.test(event.message)) seen.push(event.message);
+        },
+      });
+      await createDocker.resolvePairing(plan);
+      return seen;
+    };
+    expect(await notes('arm64', '8.1.0')).toEqual([
+      'Rocket.Chat 8.1.0 is published for amd64 only, so this arm64 machine runs it under ' +
+        'emulation: expect a slower boot and slower answers',
+    ]);
+    expect(await notes('arm64', '8.1.2')).toEqual([]);
+    expect(await notes('x64', '8.1.0')).toEqual([]);
+  });
+});
+
 describe('claiming the Compose ports', () => {
   afterEach(() => {
     jest.resetModules();
@@ -663,7 +762,7 @@ describe('the create path end to end, stopped at the write seam', () => {
   ])(
     'refuses %s %j on a Rocket.Chat before 8.0.0, before anything is written',
     async (preset, params) => {
-      // 7.x has the older Team Voice Calls: other settings, no Drachtio.
+      // 7.13 has Voice only as a beta, which showed no call button even switched on.
       const { seen, createDocker } = capture();
       const refused = createDocker.createRepro(
         createReq({
@@ -676,7 +775,7 @@ describe('the create path end to end, stopped at the write seam', () => {
         }),
       );
       await expect(refused).rejects.toThrow(
-        'the voice preset needs Rocket.Chat 8.0.0 or later; 7.13.0 has the older Team Voice Calls.',
+        'the voice preset needs Rocket.Chat 8.0.0 or later; 7.13.0 has Voice only as a beta',
       );
       await expect(refused).rejects.toHaveProperty('exitCode', 2);
       expect(seen.meta).toBeUndefined();
@@ -2303,6 +2402,7 @@ describe('Kubernetes-only flags on Docker', () => {
           runtime: 'docker',
           mongoOperator: true,
           ingressClass: 'nginx',
+          chartVersion: '6.26.0',
         }),
         (event) => {
           if (event.level === 'warn') warned.push(event.message);
@@ -2310,7 +2410,7 @@ describe('Kubernetes-only flags on Docker', () => {
       )
       .catch(() => undefined);
     expect(warned).toContain(
-      '--mongo-operator and --ingress-class: Kubernetes only, ignored on Docker',
+      '--mongo-operator, --ingress-class and --chart-version: Kubernetes only, ignored on Docker',
     );
   });
 });
@@ -2440,4 +2540,41 @@ describe('the name a create settles on', () => {
     await createK8s.settleName(job).catch(() => undefined);
     expect(codes).toHaveLength(2);
   });
+});
+
+describe('the https name a multi-instance create registers', () => {
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])(
+    'carries --set sticky=%s to the edge, which balances the instances itself',
+    async (set, sticky) => {
+      jest.resetModules();
+      const register = jest.fn(async () => false);
+      jest.doMock('../../../src/core/edge/routes', () => ({
+        ...jest.requireActual<object>('../../../src/core/edge/routes'),
+        register,
+      }));
+      try {
+        const createDocker =
+          require('../../../src/core/lifecycle/create-docker') as typeof CreateDockerNS;
+        const plan = createDocker.createPlan({
+          req: createReq({ version: '8.5.1' }),
+          emit: nullEmit,
+        });
+        plan.reproName = 'w';
+        plan.pre = presets.load('multi-instance', { sticky: set });
+        plan.tlsspec = tlsSpec({ mode: 'local', host: 'w.localhost' });
+        await createDocker.registerTheName(plan, true);
+        expect(register).toHaveBeenCalledWith(
+          'w',
+          'w.localhost',
+          expect.objectContaining({ instances: 2, sticky }),
+        );
+      } finally {
+        jest.dontMock('../../../src/core/edge/routes');
+        jest.resetModules();
+      }
+    },
+  );
 });

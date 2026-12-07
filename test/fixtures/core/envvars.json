@@ -152,7 +152,7 @@
         "volumes": {}
       },
       "env": { "KEEP": null, "MONGO_URL": "mongodb://elsewhere", "MY": "v", "BLANK": "" },
-      "up": ["e", false, "rocketchat"],
+      "up": ["e", false, "rocketchat", "rocketchat-2"],
       "events": [
         {
           "message": "MONGO_URL is load-bearing: houston's Mongo connection; Rocket.Chat will not start if it is wrong. Setting it anyway.",
@@ -224,7 +224,7 @@
         "volumes": {}
       },
       "env": { "KEEP": null, "OLD": "kept", "ADDED": "x" },
-      "up": ["e", false, "rocketchat"],
+      "up": ["e", false, "rocketchat", "rocketchat-2"],
       "events": [
         { "message": "env updated on 'e': ADDED", "phase": "config", "level": "info" },
         {
@@ -269,7 +269,7 @@
         "volumes": {}
       },
       "env": { "constructor": "x", "MONGO_URL": "y" },
-      "up": ["e", false, "rocketchat"],
+      "up": ["e", false, "rocketchat", "rocketchat-2"],
       "events": [
         {
           "message": "MONGO_URL is load-bearing: houston's Mongo connection; Rocket.Chat will not start if it is wrong. Setting it anyway.",
@@ -326,7 +326,7 @@
         "volumes": {}
       },
       "env": { "NUM": 8080, "FLAG": true, "A": "1" },
-      "up": ["e", false, "rocketchat"],
+      "up": ["e", false, "rocketchat", "rocketchat-2"],
       "events": [
         { "message": "env updated on 'e': A", "phase": "config", "level": "info" },
         {

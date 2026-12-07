@@ -91,7 +91,7 @@ async function adoptLocked(name: string): Promise<{ name: string; host: string }
   // allocate around a port this one does not hold.
   extra.tls_ports = [];
   await writeRecord(name, toYaml(doc as unknown as ComposeDoc), { ...meta, extra });
-  await edgeRoutes.register(name, host, { instances });
+  await edgeRoutes.register(name, host, { instances, sticky: extra.sticky !== false });
   return { name, host };
 }
 
