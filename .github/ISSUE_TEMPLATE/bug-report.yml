@@ -1,0 +1,52 @@
+name: Bug report
+description: houston did something wrong or failed
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The command you ran and what it printed. Remove passwords, tokens and licence text.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. houston up --version 8.5.1 --name <name> --wait
+        2. ...
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: houston version
+      description: Output of `houston --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Docker
+        - Kubernetes (local cluster)
+        - Kubernetes (EKS or another cluster)
+        - Not workspace-related
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Machine
+      description: OS and CPU, e.g. macOS 26 on Apple silicon, Ubuntu 24.04 on amd64
+    validations:
+      required: false

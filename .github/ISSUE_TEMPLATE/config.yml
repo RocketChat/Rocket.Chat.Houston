@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: User guide
+    url: https://github.com/RocketChat/Rocket.Chat.Houston/blob/main/data/docs/guide.md
+    about: Commands, presets and options
+  - name: Troubleshooting
+    url: https://github.com/RocketChat/Rocket.Chat.Houston/blob/main/data/docs/troubleshooting.md
+    about: Known problems and their fixes
