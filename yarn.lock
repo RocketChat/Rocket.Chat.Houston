@@ -870,14 +870,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/websocket@npm:^11.3.0":
-  version: 11.3.1
-  resolution: "@fastify/websocket@npm:11.3.1"
+"@fastify/websocket@npm:^11.3.8":
+  version: 11.3.8
+  resolution: "@fastify/websocket@npm:11.3.8"
   dependencies:
     duplexify: "npm:^4.1.3"
     fastify-plugin: "npm:^6.0.0"
     ws: "npm:^8.16.0"
-  checksum: 10c0/126ab613de55376fa9705de2fa63ce95768711214d68179bc6812897a8d07eacbbd618bc1de7a2fa2b8d7a34fcacd286f749794baaa82edc8e1b42fe80185822
+  checksum: 10c0/9e07842f6d31c5073e08291e6365bb832dde52bf82b82855f962087509601e4d04c5f22567c4c396a7572d961f3972ce7213587d1a9605b0a9d9e8a860a0c7d4
   languageName: node
   linkType: hard
 
@@ -1569,7 +1569,7 @@ __metadata:
     "@fastify/formbody": "npm:^9.0.0"
     "@fastify/multipart": "npm:^10.1.1"
     "@fastify/sse": "npm:^0.6.0"
-    "@fastify/websocket": "npm:^11.3.0"
+    "@fastify/websocket": "npm:^11.3.8"
     "@swc/core": "npm:^1.15.10"
     "@swc/jest": "npm:^0.2.39"
     "@types/jest": "npm:^30.0.0"
@@ -5938,8 +5938,8 @@ __metadata:
   linkType: hard
 
 "ws@npm:^8.16.0":
-  version: 8.21.3
-  resolution: "ws@npm:8.21.3"
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -5948,7 +5948,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/7b28dc2863ea0e2cece68d142a3eee90361021b73f750431e6d8076bb7dede5fdfdb75b3d29534b62f411261147b76b1bc80fb5cc63ab0aabd467280e85b22e0
+  checksum: 10c0/32af99bf5f81d55a76446de997d4335e4a2597f2d70ed6e1955fad2df397f48ed076ccc26595980890b71da68e72bfa87f7a99f7a8d2e8f65f2a998ea32b8c68
   languageName: node
   linkType: hard
 
