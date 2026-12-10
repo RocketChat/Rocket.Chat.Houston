@@ -24,7 +24,7 @@ On a shared machine, set `HOUSTON_USER=<account>` so the audit log names who ran
 accepts `--json` too. Every reply is one envelope:
 
 ```json
-{"schema":"houston.info.v1","contract":2,"houston_version":"2.1.9",
+{"schema":"houston.info.v1","contract":2,"houston_version":"2.1.10",
  "generated_at":"…","ok":true,"data":{…},"warnings":[],"error":null}
 ```
 

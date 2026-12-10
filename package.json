@@ -1,6 +1,6 @@
 {
   "name": "@rocket.chat/houston",
-  "version": "2.1.9",
+  "version": "2.1.10",
   "description": "Run any Rocket.Chat version, with a matching MongoDB and the services around it, in one command.",
   "license": "MIT",
   "repository": {
