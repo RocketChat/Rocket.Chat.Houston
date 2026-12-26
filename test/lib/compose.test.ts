@@ -189,10 +189,12 @@ describe('precedence: base, then preset, then explicit overrides', () => {
     const doc = build(
       official({
         preset: preset({ env: { ROOT_URL: 'http://preset' } }),
-        envOverrides: { ROOT_URL: 'http://explicit' },
+        envOverrides: { ROOT_URL: 'http://explicit', HTTP_FORWARDED_COUNT: '2' },
       }),
     );
     expect(env(doc).ROOT_URL).toBe('http://explicit');
+    expect(env(build(official())).HTTP_FORWARDED_COUNT).toBe('0');
+    expect(env(doc).HTTP_FORWARDED_COUNT).toBe('2');
   });
 
   it('REMOVES a key when the override value is null', () => {
@@ -576,6 +578,9 @@ describe("a user preset's env, as earlier releases write it", () => {
     expect(Object.fromEntries(Object.keys(recorded.env).map((key) => [key, ours[key]]))).toEqual(
       recorded.env,
     );
+    // Compare the historical bytes after checking the new default separately.
+    expect(ours.HTTP_FORWARDED_COUNT).toBe('0');
+    delete ours.HTTP_FORWARDED_COUNT;
     expect(toYaml(built)).toBe(recorded.text);
     expect(recorded.env).toMatchObject({
       FLAG: 'True',
@@ -983,6 +988,13 @@ describe("the compose writer against earlier releases', byte for byte", () => {
           adminPassword: raw.admin_password as string,
         }),
       );
+      // Only the direct-connection default is new relative to these recorded files.
+      for (const service of Object.keys(built.services)) {
+        if (service !== 'rocketchat' && !service.startsWith('rocketchat-')) continue;
+        const vars = env(built, service);
+        expect(vars.HTTP_FORWARDED_COUNT).toBe('0');
+        delete vars.HTTP_FORWARDED_COUNT;
+      }
       const file = toYaml(built);
       // The departure, on every Rocket.Chat service of exactly the pre-8 cases.
       const rcServices =

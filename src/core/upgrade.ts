@@ -385,6 +385,7 @@ export function applyImage(doc: Bag, rcImage: string, tag: string, oplog: boolea
         )
       : bagOf(existing);
     service.environment = env;
+    if (!('HTTP_FORWARDED_COUNT' in env)) env.HTTP_FORWARDED_COUNT = '0';
     if (oplog) {
       if (!('MONGO_OPLOG_URL' in env)) env.MONGO_OPLOG_URL = config.MONGO_OPLOG_URL;
     } else {

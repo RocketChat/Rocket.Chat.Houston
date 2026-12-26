@@ -311,7 +311,10 @@ describe('the image rewrite', () => {
       'every Rocket.Chat service, and the oplog variable dropped from a list',
       {
         services: {
-          'rocketchat-2': { image: 'old', environment: { PORT: '3000' } },
+          'rocketchat-2': {
+            image: 'old',
+            environment: { PORT: '3000', HTTP_FORWARDED_COUNT: '2' },
+          },
           rocketchat: { image: 'old', environment: ['MONGO_OPLOG_URL=x', 'KEEP=1'] },
           mongodb: { image: 'mongo' },
         },
@@ -320,8 +323,14 @@ describe('the image rewrite', () => {
       2,
       {
         services: {
-          'rocketchat-2': { image: 'registry.example/rc:8.6.1', environment: { PORT: '3000' } },
-          rocketchat: { image: 'registry.example/rc:8.6.1', environment: { KEEP: '1' } },
+          'rocketchat-2': {
+            image: 'registry.example/rc:8.6.1',
+            environment: { PORT: '3000', HTTP_FORWARDED_COUNT: '2' },
+          },
+          rocketchat: {
+            image: 'registry.example/rc:8.6.1',
+            environment: { KEEP: '1', HTTP_FORWARDED_COUNT: '0' },
+          },
           mongodb: { image: 'mongo' },
         },
       },
@@ -337,6 +346,7 @@ describe('the image rewrite', () => {
             image: 'registry.example/rc:8.6.1',
             environment: {
               KEEP: '1',
+              HTTP_FORWARDED_COUNT: '0',
               MONGO_OPLOG_URL: 'mongodb://mongodb:27017/local?replicaSet=rs0',
             },
           },
