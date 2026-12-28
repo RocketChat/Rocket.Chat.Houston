@@ -311,7 +311,10 @@ describe('the image rewrite', () => {
       'every Rocket.Chat service, and the oplog variable dropped from a list',
       {
         services: {
-          'rocketchat-2': { image: 'old', environment: { PORT: '3000' } },
+          'rocketchat-2': {
+            image: 'old',
+            environment: { PORT: '3000', HTTP_FORWARDED_COUNT: '2' },
+          },
           rocketchat: { image: 'old', environment: ['MONGO_OPLOG_URL=x', 'KEEP=1'] },
           mongodb: { image: 'mongo' },
         },
@@ -320,8 +323,14 @@ describe('the image rewrite', () => {
       2,
       {
         services: {
-          'rocketchat-2': { image: 'registry.example/rc:8.6.1', environment: { PORT: '3000' } },
-          rocketchat: { image: 'registry.example/rc:8.6.1', environment: { KEEP: '1' } },
+          'rocketchat-2': {
+            image: 'registry.example/rc:8.6.1',
+            environment: { PORT: '3000', HTTP_FORWARDED_COUNT: '2' },
+          },
+          rocketchat: {
+            image: 'registry.example/rc:8.6.1',
+            environment: { KEEP: '1', HTTP_FORWARDED_COUNT: '0' },
+          },
           mongodb: { image: 'mongo' },
         },
       },
@@ -337,6 +346,7 @@ describe('the image rewrite', () => {
             image: 'registry.example/rc:8.6.1',
             environment: {
               KEEP: '1',
+              HTTP_FORWARDED_COUNT: '0',
               MONGO_OPLOG_URL: 'mongodb://mongodb:27017/local?replicaSet=rs0',
             },
           },
@@ -354,7 +364,7 @@ describe('the image rewrite', () => {
   ])('rewrites %s', (_label, doc, oplog, changed, expected) => {
     const { applyImage } = require('../../src/core/upgrade') as typeof UpgradeNS;
     const edited = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>;
-    expect(applyImage(edited, 'registry.example/rc', '8.6.1', oplog)).toBe(changed);
+    expect(applyImage(edited, 'registry.example/rc', '8.6.1', oplog, true)).toBe(changed);
     expect(edited).toEqual(expected);
   });
 });
@@ -499,6 +509,7 @@ describe('running an upgrade', () => {
   });
 
   interface RunResult {
+    recordedYaml: string | undefined;
     order: string[];
     meta: Record<string, unknown>;
     result: Record<string, unknown> | null;
@@ -528,6 +539,7 @@ describe('running an upgrade', () => {
     failRestore = false,
     fakeClock = false,
     stopRc = 0,
+    env?: Record<string, string | null>,
   ): Promise<RunResult & { recordedExtra: Record<string, unknown> | undefined }> {
     jest.resetModules();
     if (fakeClock) {
@@ -547,7 +559,11 @@ describe('running an upgrade', () => {
       rootUrl: 'http://localhost:3000',
       hostPort: 3000,
       versionSource: 'map',
-      extra: { last_upgrade_backup: '/tmp/stale.rcbak', upgraded_from: '8.0.0' },
+      extra: {
+        last_upgrade_backup: '/tmp/stale.rcbak',
+        upgraded_from: '8.0.0',
+        ...(env !== undefined ? { env } : {}),
+      },
     };
     const doc = { services: { rocketchat: { image: 'old', environment: { KEEP: '1' } } } };
 
@@ -661,6 +677,7 @@ describe('running an upgrade', () => {
               ...(fakeClock ? { boot_seconds: result.boot_seconds } : {}),
             },
       error,
+      recordedYaml: recorded['yaml'] as string | undefined,
       recordedExtra: recorded['extra'] as Record<string, unknown> | undefined,
     } as unknown as RunResult & { recordedExtra: Record<string, unknown> | undefined };
   }
@@ -672,6 +689,16 @@ describe('running an upgrade', () => {
     expect(mine.order).toEqual(['backup', 'stopServices', 'startServices']);
     expect(mine.meta.rc_version).toBe('8.5.1');
     expect(mine.result).toBeNull();
+  });
+
+  it('keeps HTTP_FORWARDED_COUNT unset when the workspace records its removal', async () => {
+    prepareWorkspace();
+    const env = { HTTP_FORWARDED_COUNT: null };
+    const mine = await runTypescript(false, false, false, false, 0, env);
+    expect(mine.error).toBeNull();
+    expect(mine.recordedYaml).toContain('KEEP');
+    expect(mine.recordedYaml).not.toContain('HTTP_FORWARDED_COUNT');
+    expect(mine.recordedExtra?.['env']).toEqual(env);
   });
 
   it('backs up, stops, rewrites and recreates, in that order', async () => {
@@ -1857,6 +1884,16 @@ describe('an upgrade against a real record', () => {
     expect(outcome).toBe('');
     const after = await record.readMeta('d');
     expect([after.rcVersion, after.pinned, after.extra.owner]).toEqual(['8.5.1', true, 'carol']);
+  });
+
+  it('leaves a HTTP_FORWARDED_COUNT removed by env --unset removed', async () => {
+    const { outcome } = await rollbackThatWaited('', (meta) => {
+      meta.extra.env = { HTTP_FORWARDED_COUNT: null };
+    });
+    expect(outcome).toBe('');
+    const yaml = fs.readFileSync(path.join(home, 'repros', 'd', 'docker-compose.yml'), 'utf8');
+    expect(yaml).toContain('rocket.chat:8.5.1');
+    expect(yaml).not.toContain('HTTP_FORWARDED_COUNT');
   });
 });
 

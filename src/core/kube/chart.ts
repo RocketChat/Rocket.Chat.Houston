@@ -318,6 +318,8 @@ export function chartEnv(
   // "server-side apply failed ... duplicate entries for key [name=DEPLOY_PLATFORM]". So
   // anything the chart already provides must not be repeated here.
   const env: ChartEnvEntry[] = [
+    // A direct port-forward has no proxy supplying X-Forwarded-For.
+    { name: 'HTTP_FORWARDED_COUNT', value: '0' },
     { name: 'OVERWRITE_SETTING_Show_Setup_Wizard', value: 'completed' },
     { name: 'ADMIN_USERNAME', value: config.ADMIN_USERNAME },
     { name: 'ADMIN_NAME', value: config.ADMIN_NAME },

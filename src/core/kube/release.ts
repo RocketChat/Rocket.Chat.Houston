@@ -512,6 +512,11 @@ export async function upgradeImage({
   const values = await releaseValues(RELEASE, namespace, context);
   // RECOMPUTED FOR THE TARGET CHART, never carried.
   delete values.containerSecurityContext;
+  // Older releases may lack the direct-connection default. Keep configured proxy counts.
+  const env = listOf(values.extraEnv);
+  if (!env.some((entry) => entry.name === 'HTTP_FORWARDED_COUNT')) {
+    values.extraEnv = [...env, { name: 'HTTP_FORWARDED_COUNT', value: '0' }];
+  }
   Object.assign(values, await containerSecurityContext(chartVersion));
   values.image = { ...mapOf(values.image), repository: imageRepo, tag };
   if (!oplog) {

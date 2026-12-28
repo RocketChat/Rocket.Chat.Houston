@@ -152,6 +152,8 @@ function clone<T>(value: T): T {
 function rcEnvironment(s: Spec): Record<string, string> {
   const env: Record<string, string> = {
     ROOT_URL: s.rootUrl,
+    // Direct connections have no forwarding proxy. Presets and explicit overrides win below.
+    HTTP_FORWARDED_COUNT: '0',
     PORT: String(s.containerPort),
     DEPLOY_METHOD: 'docker',
     DEPLOY_PLATFORM: 'compose',

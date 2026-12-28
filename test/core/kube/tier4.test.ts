@@ -839,6 +839,7 @@ describe('the chart', () => {
       EXTRA: 'x',
     });
     expect('ADMIN_EMAIL' in got).toBe(false);
+    expect(got.HTTP_FORWARDED_COUNT).toBe('0');
   });
 
   it('references the licence Secret, never the licence', () => {
@@ -914,8 +915,9 @@ describe('the chart', () => {
     ].join('\n');
     fs.mkdirSync(presetDir(), { recursive: true });
     fs.writeFileSync(path.join(presetDir(), 'mine.yaml'), document, 'utf8');
-    // What earlier releases wrote as the chart env for the same preset, recorded.
+    // The recorded chart environment plus the direct-connection default.
     const recorded: ChartEnvEntry[] = [
+      { name: 'HTTP_FORWARDED_COUNT', value: '0' },
       { name: 'OVERWRITE_SETTING_Show_Setup_Wizard', value: 'completed' },
       { name: 'ADMIN_USERNAME', value: 'admin' },
       { name: 'ADMIN_NAME', value: 'Admin' },
@@ -1965,6 +1967,7 @@ describe('installing the workspace’s own release', () => {
     const release = {
       containerSecurityContext: { fsGroup: null },
       externalMongodbUrl: 'mongodb://keep-me',
+      extraEnv: [{ name: 'HTTP_FORWARDED_COUNT', value: '2' }],
       microservices: { enabled: true },
       externalMongodbOplogUrl: 'mongodb://local',
       image: { repository: 'old', tag: '7.4.0' },
@@ -2009,6 +2012,7 @@ describe('installing the workspace’s own release', () => {
     expect(body.image).toEqual({ repository: 'r', tag: '8.0.0' });
     // Create-time decisions survive the upgrade.
     expect(body.externalMongodbUrl).toBe('mongodb://keep-me');
+    expect(body.extraEnv).toEqual(release.extraEnv);
     expect(body.microservices).toEqual({ enabled: true });
     // A workaround for the OLD chart is not carried onto the new one.
     expect('containerSecurityContext' in body).toBe(false);
@@ -2052,7 +2056,8 @@ describe('installing the workspace’s own release', () => {
       oplog: false,
     });
     expect(piped(seen.filter((argv) => argv.includes('upgrade')).at(-1))).toBe(
-      '{"image": {"repository": "r", "tag": "8.0.0"}}',
+      '{"image": {"repository": "r", "tag": "8.0.0"}, ' +
+        '"extraEnv": [{"name": "HTTP_FORWARDED_COUNT", "value": "0"}]}',
     );
   });
 

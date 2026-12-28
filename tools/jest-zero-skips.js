@@ -191,7 +191,9 @@ const ROOT = path.resolve(__dirname, '..');
 // (env, drift, status, restarts, transport and sticky), the measured arm64 releases, pinned
 // voice images and the Drachtio reconnect, --json on versions and capabilities, the Kubernetes
 // chart pin, the voice refusal's reason and the Grafana oplog panels.
-const FLOOR = 4946;
+// Plus 2 for sign-in without a proxy on the 2026-12-04 security releases: an upgrade, and a
+// rollback, leave a HTTP_FORWARDED_COUNT removed by `env --unset` removed.
+const FLOOR = 4948;
 
 /** Every authored construct that removes a test from a run or inverts what it asserts. */
 const SKIP_CONSTRUCTS = [
