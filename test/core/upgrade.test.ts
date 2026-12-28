@@ -364,7 +364,7 @@ describe('the image rewrite', () => {
   ])('rewrites %s', (_label, doc, oplog, changed, expected) => {
     const { applyImage } = require('../../src/core/upgrade') as typeof UpgradeNS;
     const edited = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>;
-    expect(applyImage(edited, 'registry.example/rc', '8.6.1', oplog)).toBe(changed);
+    expect(applyImage(edited, 'registry.example/rc', '8.6.1', oplog, true)).toBe(changed);
     expect(edited).toEqual(expected);
   });
 });
@@ -1884,6 +1884,16 @@ describe('an upgrade against a real record', () => {
     expect(outcome).toBe('');
     const after = await record.readMeta('d');
     expect([after.rcVersion, after.pinned, after.extra.owner]).toEqual(['8.5.1', true, 'carol']);
+  });
+
+  it('leaves a HTTP_FORWARDED_COUNT removed by env --unset removed', async () => {
+    const { outcome } = await rollbackThatWaited('', (meta) => {
+      meta.extra.env = { HTTP_FORWARDED_COUNT: null };
+    });
+    expect(outcome).toBe('');
+    const yaml = fs.readFileSync(path.join(home, 'repros', 'd', 'docker-compose.yml'), 'utf8');
+    expect(yaml).toContain('rocket.chat:8.5.1');
+    expect(yaml).not.toContain('HTTP_FORWARDED_COUNT');
   });
 });
 

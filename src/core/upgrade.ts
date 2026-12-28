@@ -359,13 +359,16 @@ export async function plan(
  * MONGO_OPLOG_URL is emitted for RC < 8 and dropped from 8.x, so an upgrade across that
  * line has to add or remove it or the new container boots with a variable its version
  * does not expect.
+ *
+ * `defaultForwardedCount` adds HTTP_FORWARDED_COUNT=0 where there is none. Only an upgrade
+ * asks for it; a rollback must not put back a count `env --unset` removed.
  */
 export function applyImage(
   doc: Bag,
   rcImage: string,
   tag: string,
   oplog: boolean,
-  defaultForwardedCount = true,
+  defaultForwardedCount = false,
 ): number {
   let changed = 0;
   const services = bagOf(doc.services);
