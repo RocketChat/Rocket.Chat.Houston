@@ -360,7 +360,13 @@ export async function plan(
  * line has to add or remove it or the new container boots with a variable its version
  * does not expect.
  */
-export function applyImage(doc: Bag, rcImage: string, tag: string, oplog: boolean): number {
+export function applyImage(
+  doc: Bag,
+  rcImage: string,
+  tag: string,
+  oplog: boolean,
+  defaultForwardedCount = true,
+): number {
   let changed = 0;
   const services = bagOf(doc.services);
   for (const svc of Object.keys(services)
@@ -385,7 +391,9 @@ export function applyImage(doc: Bag, rcImage: string, tag: string, oplog: boolea
         )
       : bagOf(existing);
     service.environment = env;
-    if (!('HTTP_FORWARDED_COUNT' in env)) env.HTTP_FORWARDED_COUNT = '0';
+    if (defaultForwardedCount && !('HTTP_FORWARDED_COUNT' in env)) {
+      env.HTTP_FORWARDED_COUNT = '0';
+    }
     if (oplog) {
       if (!('MONGO_OPLOG_URL' in env)) env.MONGO_OPLOG_URL = config.MONGO_OPLOG_URL;
     } else {
@@ -700,7 +708,16 @@ export async function runLocked(
       throw error;
     }
     doc = await readCompose(target);
-    if (applyImage(doc, String(p.rc_image), String(p.to_version), isTruthy(p.oplog)) === 0) {
+    // A null override records an explicit removal by `houston env --unset`.
+    const overrides = bagOf(bagOf(meta.extra).env);
+    const changed = applyImage(
+      doc,
+      String(p.rc_image),
+      String(p.to_version),
+      isTruthy(p.oplog),
+      overrides.HTTP_FORWARDED_COUNT !== null,
+    );
+    if (changed === 0) {
       throw new DockerError(`${quotedText(target)} has no rocketchat service to upgrade`);
     }
   }

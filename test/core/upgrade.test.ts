@@ -509,6 +509,7 @@ describe('running an upgrade', () => {
   });
 
   interface RunResult {
+    recordedYaml: string | undefined;
     order: string[];
     meta: Record<string, unknown>;
     result: Record<string, unknown> | null;
@@ -538,6 +539,7 @@ describe('running an upgrade', () => {
     failRestore = false,
     fakeClock = false,
     stopRc = 0,
+    env?: Record<string, string | null>,
   ): Promise<RunResult & { recordedExtra: Record<string, unknown> | undefined }> {
     jest.resetModules();
     if (fakeClock) {
@@ -557,7 +559,11 @@ describe('running an upgrade', () => {
       rootUrl: 'http://localhost:3000',
       hostPort: 3000,
       versionSource: 'map',
-      extra: { last_upgrade_backup: '/tmp/stale.rcbak', upgraded_from: '8.0.0' },
+      extra: {
+        last_upgrade_backup: '/tmp/stale.rcbak',
+        upgraded_from: '8.0.0',
+        ...(env !== undefined ? { env } : {}),
+      },
     };
     const doc = { services: { rocketchat: { image: 'old', environment: { KEEP: '1' } } } };
 
@@ -671,6 +677,7 @@ describe('running an upgrade', () => {
               ...(fakeClock ? { boot_seconds: result.boot_seconds } : {}),
             },
       error,
+      recordedYaml: recorded['yaml'] as string | undefined,
       recordedExtra: recorded['extra'] as Record<string, unknown> | undefined,
     } as unknown as RunResult & { recordedExtra: Record<string, unknown> | undefined };
   }
@@ -682,6 +689,16 @@ describe('running an upgrade', () => {
     expect(mine.order).toEqual(['backup', 'stopServices', 'startServices']);
     expect(mine.meta.rc_version).toBe('8.5.1');
     expect(mine.result).toBeNull();
+  });
+
+  it('keeps HTTP_FORWARDED_COUNT unset when the workspace records its removal', async () => {
+    prepareWorkspace();
+    const env = { HTTP_FORWARDED_COUNT: null };
+    const mine = await runTypescript(false, false, false, false, 0, env);
+    expect(mine.error).toBeNull();
+    expect(mine.recordedYaml).toContain('KEEP');
+    expect(mine.recordedYaml).not.toContain('HTTP_FORWARDED_COUNT');
+    expect(mine.recordedExtra?.['env']).toEqual(env);
   });
 
   it('backs up, stops, rewrites and recreates, in that order', async () => {
