@@ -365,6 +365,7 @@ describe('the capabilities document', () => {
       'ldap',
       'livechat',
       'oidc',
+      'proxy',
       's3_minio',
       'saml',
       'voice',
