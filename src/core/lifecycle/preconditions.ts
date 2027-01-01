@@ -297,7 +297,12 @@ export function refuseUnsupportedOnKubernetes(req: CreateReq): void {
 }
 
 function refuseOneOnKubernetes(preset: string, params: Record<string, unknown>): void {
-  const works = [...presets.scenarioNames()].sort().join(', ') || 'none yet';
+  const works =
+    presets
+      .scenarioNames()
+      .filter((name) => name !== 'proxy')
+      .sort()
+      .join(', ') || 'none yet';
   // A bad `--set` or an unknown preset is refused in Docker's own words: it is the input,
   // not the runtime, and "use --runtime docker" would send the same typo to a refusal there.
   presets.asValidation(() => presets.load(preset, params));

@@ -191,7 +191,7 @@ const ROOT = path.resolve(__dirname, '..');
 // (env, drift, status, restarts, transport and sticky), the measured arm64 releases, pinned
 // voice images and the Drachtio reconnect, --json on versions and capabilities, the Kubernetes
 // chart pin, the voice refusal's reason and the Grafana oplog panels.
-const FLOOR = 4946;
+const FLOOR = 4952;
 
 /** Every authored construct that removes a test from a run or inverts what it asserts. */
 const SKIP_CONSTRUCTS = [

@@ -1019,7 +1019,9 @@ describe('presets', () => {
     // Unset needs a host with no terminal, which the real process may not be.
     expect(
       ours(
-        listPresets().filter((preset) => !['e2ee', 'voice', 'webhooks'].includes(preset.name)),
+        listPresets().filter(
+          (preset) => !['e2ee', 'proxy', 'voice', 'webhooks'].includes(preset.name),
+        ),
         null,
       ),
     ).toEqual(recorded[0]);
@@ -1029,7 +1031,7 @@ describe('presets', () => {
         process.env.COLUMNS = columns;
         const shown = await render('presets', {
           presets: listPresets().filter(
-            (preset) => !['e2ee', 'voice', 'webhooks'].includes(preset.name),
+            (preset) => !['e2ee', 'proxy', 'voice', 'webhooks'].includes(preset.name),
           ),
         });
         expect([columns, { out: shown.out, error: null }]).toEqual([columns, recorded[at + 1]]);
@@ -1063,7 +1065,9 @@ describe('presets', () => {
       const recorded = RECORDED.presets.userFiles;
       expect(
         ours(
-          listPresets().filter((preset) => !['e2ee', 'voice', 'webhooks'].includes(preset.name)),
+          listPresets().filter(
+            (preset) => !['e2ee', 'proxy', 'voice', 'webhooks'].includes(preset.name),
+          ),
           null,
         ),
       ).toEqual(recorded);

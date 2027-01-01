@@ -43,6 +43,7 @@ import './ldap';
 import './livechat';
 import './multi-instance';
 import './oidc';
+import './proxy';
 import './s3-minio';
 import './saml';
 import './voice';

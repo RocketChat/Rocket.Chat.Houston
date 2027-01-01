@@ -99,7 +99,7 @@ const RANKS = [
   ['^src/lib/presets/(common|scenario|composite)\\.ts$'],
   ['^src/lib/presets/(keycloak|public|voice-pbx)\\.ts$'],
   [
-    '^src/lib/presets/(e2ee|email|ldap|livechat|multi-instance|oidc|s3-minio|saml|voice|webhooks)\\.ts$',
+    '^src/lib/presets/(e2ee|email|ldap|livechat|multi-instance|oidc|proxy|s3-minio|saml|voice|webhooks)\\.ts$',
   ],
   ['^src/lib/presets/index\\.ts$'],
   ['^src/seams/(?!exec\\.ts$)'],

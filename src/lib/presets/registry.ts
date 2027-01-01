@@ -43,6 +43,7 @@ export const DYNAMIC_PRESETS: readonly string[] = Object.freeze([
   'livechat',
   'multi-instance',
   'oidc',
+  'proxy',
   's3_minio',
   'saml',
   'voice',

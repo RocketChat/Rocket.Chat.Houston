@@ -365,7 +365,7 @@ describe('what Kubernetes refuses', () => {
         req({ version: '8.5.1', preset: 'ldap', params: { users: '3' } }),
       ),
     ).not.toThrow();
-    // Every listed preset is honest about it and works here. `multi-instance` is a
+    // The proxy preset is Docker-only. `multi-instance` is a
     // DEPLOYMENT on this runtime -- no longer listed as a preset -- and its legacy spelling
     // still refuses here.
     const verdicts = presets.listPresets().map((preset) => {
@@ -376,7 +376,12 @@ describe('what Kubernetes refuses', () => {
         return [preset.name, (error as Error).constructor.name];
       }
     });
-    expect(verdicts.filter(([, verdict]) => verdict !== 'ok')).toEqual([]);
+    expect(verdicts.filter(([, verdict]) => verdict !== 'ok')).toEqual([
+      ['proxy', 'ValidationError'],
+    ]);
+    expect(() => refuseUnsupportedOnKubernetes(req({ version: '8.5.1', preset: 'proxy' }))).toThrow(
+      "preset 'proxy' cannot be resolved for Kubernetes",
+    );
     expect(() =>
       refuseUnsupportedOnKubernetes(req({ version: '8.5.1', preset: 'multi-instance' })),
     ).toThrow("preset 'multi-instance'");

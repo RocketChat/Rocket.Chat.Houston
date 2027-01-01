@@ -8,6 +8,7 @@ const GUIDED = [
   'ldap',
   'livechat',
   'oidc',
+  'proxy',
   's3_minio',
   'saml',
   'voice',
